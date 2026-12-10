@@ -1,57 +1,57 @@
 {
  "model": "distilgpt2",
  "params": 81912576,
- "ms_per_doc_gpu": 18.905771683072818,
+ "ms_per_doc_gpu": 16.030078147163238,
  "eval": {
   "perplexity": {
    "val": {
     "n_ai": 400,
     "n_human": 400,
-    "auc": 0.68525625,
-    "tpr@1%fpr": 0.2425,
-    "tpr@5%fpr": 0.3825
+    "auc": 0.67818125,
+    "tpr@1%fpr": 0.2375,
+    "tpr@5%fpr": 0.3425
    },
    "test (seen sources)": {
     "n_ai": 400,
     "n_human": 400,
-    "auc": 0.6961249999999999,
-    "tpr@1%fpr": 0.2375,
-    "tpr@5%fpr": 0.3525
+    "auc": 0.6760375,
+    "tpr@1%fpr": 0.205,
+    "tpr@5%fpr": 0.305
    },
    "unseen generators": {
     "n_ai": 400,
     "n_human": 400,
-    "auc": 0.48223124999999994,
-    "tpr@1%fpr": 0.02,
-    "tpr@5%fpr": 0.0725
+    "auc": 0.46613124999999994,
+    "tpr@1%fpr": 0.0325,
+    "tpr@5%fpr": 0.08
    },
    "unseen generator, matched genre": {
     "n_ai": 400,
     "n_human": 400,
-    "auc": 0.5562812500000001,
-    "tpr@1%fpr": 0.0325,
-    "tpr@5%fpr": 0.06
+    "auc": 0.5274812499999999,
+    "tpr@1%fpr": 0.015,
+    "tpr@5%fpr": 0.0525
    },
    "unseen domain": {
     "n_ai": 400,
     "n_human": 400,
-    "auc": 0.8208625000000002,
-    "tpr@1%fpr": 0.48,
-    "tpr@5%fpr": 0.625
+    "auc": 0.82421875,
+    "tpr@1%fpr": 0.485,
+    "tpr@5%fpr": 0.64
    },
    "adversarial attacks": {
     "n_ai": 400,
     "n_human": 221,
-    "auc": 0.7116968325791856,
-    "tpr@1%fpr": 0.2525,
-    "tpr@5%fpr": 0.3275
+    "auc": 0.7001809954751131,
+    "tpr@1%fpr": 0.2225,
+    "tpr@5%fpr": 0.3
    },
    "HC3 (unseen source)": {
     "n_ai": 400,
     "n_human": 400,
-    "auc": 0.989575,
-    "tpr@1%fpr": 0.8475,
-    "tpr@5%fpr": 0.955
+    "auc": 0.985975,
+    "tpr@1%fpr": 0.7725,
+    "tpr@5%fpr": 0.96
    },
    "TextSight 2026 models": {
     "n_ai": 56,
@@ -63,9 +63,9 @@
    "WAG 2026 raw AI": {
     "n_ai": 400,
     "n_human": 389,
-    "auc": 0.4567769922879177,
-    "tpr@1%fpr": 0.005,
-    "tpr@5%fpr": 0.03
+    "auc": 0.451780205655527,
+    "tpr@1%fpr": 0.0025,
+    "tpr@5%fpr": 0.02
    },
    "WAG 2026 paraphrased": {
     "n_ai": 46,
@@ -77,60 +77,60 @@
    "WAG 2026 humanized": {
     "n_ai": 400,
     "n_human": 389,
-    "auc": 0.5340038560411311,
+    "auc": 0.533611825192802,
     "tpr@1%fpr": 0.0075,
-    "tpr@5%fpr": 0.0525
+    "tpr@5%fpr": 0.05
    }
   },
   "fast_detectgpt": {
    "val": {
     "n_ai": 400,
     "n_human": 400,
-    "auc": 0.6795625000000001,
-    "tpr@1%fpr": 0.3075,
-    "tpr@5%fpr": 0.3875
+    "auc": 0.681,
+    "tpr@1%fpr": 0.3425,
+    "tpr@5%fpr": 0.42
    },
    "test (seen sources)": {
     "n_ai": 400,
     "n_human": 400,
-    "auc": 0.6979,
-    "tpr@1%fpr": 0.3325,
-    "tpr@5%fpr": 0.4475
+    "auc": 0.68351875,
+    "tpr@1%fpr": 0.2875,
+    "tpr@5%fpr": 0.365
    },
    "unseen generators": {
     "n_ai": 400,
     "n_human": 400,
-    "auc": 0.51595,
-    "tpr@1%fpr": 0.0075,
-    "tpr@5%fpr": 0.0775
+    "auc": 0.4915375,
+    "tpr@1%fpr": 0.0175,
+    "tpr@5%fpr": 0.065
    },
    "unseen generator, matched genre": {
     "n_ai": 400,
     "n_human": 400,
-    "auc": 0.63295625,
-    "tpr@1%fpr": 0.0425,
-    "tpr@5%fpr": 0.11
+    "auc": 0.5617812499999999,
+    "tpr@1%fpr": 0.0125,
+    "tpr@5%fpr": 0.0675
    },
    "unseen domain": {
     "n_ai": 400,
     "n_human": 400,
-    "auc": 0.8104125000000001,
-    "tpr@1%fpr": 0.57,
-    "tpr@5%fpr": 0.6675
+    "auc": 0.8146374999999999,
+    "tpr@1%fpr": 0.565,
+    "tpr@5%fpr": 0.6825
    },
    "adversarial attacks": {
     "n_ai": 400,
     "n_human": 221,
-    "auc": 0.7399547511312217,
-    "tpr@1%fpr": 0.29,
-    "tpr@5%fpr": 0.395
+    "auc": 0.7402714932126698,
+    "tpr@1%fpr": 0.28,
+    "tpr@5%fpr": 0.4025
    },
    "HC3 (unseen source)": {
     "n_ai": 400,
     "n_human": 400,
-    "auc": 0.9843187499999999,
-    "tpr@1%fpr": 0.8025,
-    "tpr@5%fpr": 0.94
+    "auc": 0.9833625,
+    "tpr@1%fpr": 0.7925,
+    "tpr@5%fpr": 0.9525
    },
    "TextSight 2026 models": {
     "n_ai": 56,
@@ -142,9 +142,9 @@
    "WAG 2026 raw AI": {
     "n_ai": 400,
     "n_human": 389,
-    "auc": 0.4842480719794344,
-    "tpr@1%fpr": 0.01,
-    "tpr@5%fpr": 0.05
+    "auc": 0.4719344473007712,
+    "tpr@1%fpr": 0.005,
+    "tpr@5%fpr": 0.04
    },
    "WAG 2026 paraphrased": {
     "n_ai": 46,
@@ -156,9 +156,9 @@
    "WAG 2026 humanized": {
     "n_ai": 400,
     "n_human": 389,
-    "auc": 0.631060411311054,
+    "auc": 0.6234061696658098,
     "tpr@1%fpr": 0.02,
-    "tpr@5%fpr": 0.065
+    "tpr@5%fpr": 0.0675
    }
   }
  }

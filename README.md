@@ -18,13 +18,13 @@ Share of AI text confidently identified, and share of human text wrongly flagged
 
 | Tested on | Core: caught / false alarms | Enhanced: caught / false alarms |
 |---|--:|--:|
-| Held-out documents from familiar sources | 73% / 1.3% | 83% / 0.8% |
-| AI models never seen in training | 70% / 1.3% | 80% / 0.8% |
-| A writing domain never seen | 69% / 2.4% | 85% / 3.3% |
-| External 2026 benchmark | 41% / **7.4%** | 40% / **5.8%** |
-| Same benchmark, "humanizer" tools applied | 25% | 25% |
+| Held-out documents from familiar sources | 68% / 1.3% | 80% / 0.9% |
+| AI models never seen in training | 64% / 1.3% | 75% / 0.9% |
+| A writing domain never seen | 64% / 2.7% | 82% / 6.5% |
+| External 2026 benchmark | 41% / **7.1%** | 41% / **6.3%** |
+| Same benchmark, "humanizer" tools applied | 25% | 27% |
 
-Against the newest models in unfamiliar genres it misses most AI text. It also flagged about **15–23% of human-written technical documentation** as AI in a small sample. Details: [docs/EVALUATION.md](docs/EVALUATION.md).
+Against the newest models in unfamiliar genres it misses most AI text. It also flagged about **17–19% of human-written technical documentation** as AI in a small sample. Details: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## Size and speed
 
@@ -59,7 +59,7 @@ Asset paths are relative, so it works at `https://<user>.github.io/<repo>/`. The
 ./training/run.sh
 ```
 
-Downloads the public datasets (about 15 GB), trains every candidate, exports the models and regenerates the evaluation report. Roughly 40 minutes on an Apple M5 Pro. The script collects the commands used to build the shipped models, but has not been run end to end in one pass.
+Downloads the public datasets (about 15 GB), trains every candidate, exports the models and regenerates the evaluation report. Roughly 40 minutes on an Apple M5 Pro. The full pipeline was verified with cached datasets.
 
 ## Layout
 
