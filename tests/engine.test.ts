@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { denseFeatures, FEATURES } from '../src/engine/features.ts'
 import { ngramCounts } from '../src/engine/ngrams.ts'
 import { inspectHiddenChars, normalize } from '../src/engine/normalize.ts'
-import { parseRefLM } from '../src/engine/reflm.ts'
+import { bigramBits, parseRefLM, unigramBits } from '../src/engine/reflm.ts'
 import { countWords, sentences } from '../src/engine/segment.ts'
 
 const bin = readFileSync(new URL('../public/model/reflm.bin', import.meta.url))
@@ -59,4 +59,21 @@ test('hashing is deterministic and folding is consistent across table sizes', ()
 
 test('word counting', () => {
   assert.equal(countWords("It's a well-known fact: 3.5 isn't 4."), 7)
+})
+
+test('number abbreviations and ordinary sentence-final no split by context', () => {
+  const text = 'Dr. Smith chose No. 7. We said no. Then we left!'
+  assert.deepEqual(sentences(text).map((s) => s.text), [
+    'Dr. Smith chose No. 7.', 'We said no.', 'Then we left!',
+  ])
+})
+
+test('conditional character entropy uses only characters with successors', () => {
+  const i = FEATURES.findIndex((f) => f.id === 'char_cond_entropy')
+  assert.equal(denseFeatures('ab', lm)[i], 0)
+  assert.equal(denseFeatures('abac', lm)[i], Math.fround(2 / 3))
+})
+
+test('a missing prefix unigram triggers backoff even if the bigram exists', () => {
+  assert.equal(bigramBits(lm, 'quoth', 'the'), unigramBits(lm, 'the') + 1.3)
 })

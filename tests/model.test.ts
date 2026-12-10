@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { analyze, MIN_WORDS, passages } from '../src/engine/analyze.ts'
+import { analyze, MIN_WORDS, passages, scoringPassages } from '../src/engine/analyze.ts'
 import { wordBucket } from '../src/engine/explain.ts'
 import { calibrate, CoreModel } from '../src/engine/model.ts'
 import { ngramCounts } from '../src/engine/ngrams.ts'
@@ -87,4 +87,17 @@ test('token windows cover long input without slivers', () => {
 test('wordpiece splits into subwords', () => {
   const vocab = parseVocab(readFileSync(new URL('enhanced/vocab.txt', dir), 'utf8'))
   assert.deepEqual(tokenize('Hello, world!', vocab), [7592, 1010, 2088, 999])
+})
+
+test('passage scoring retains prose after fenced code and gates normalized length', () => {
+  const prose = 'The book is on the table '.repeat(16).trim() + '.'
+  const urls = 'https://example.com/path '.repeat(30).trim()
+  const fence = '\x60\x60\x60\n' + 'code '.repeat(100) + '\n\x60\x60\x60'
+  const text = [prose, fence, urls, prose].join('\n\n')
+  const parts = scoringPassages(text)
+  assert.equal(parts.length, 3)
+  assert.equal(text.slice(parts[0].start, parts[0].end), prose)
+  assert.equal(text.slice(parts[2].start, parts[2].end), prose)
+  assert.equal(parts[1].words, 30)
+  assert.deepEqual(scoringPassages([prose, urls].join('\n\n')), [])
 })
