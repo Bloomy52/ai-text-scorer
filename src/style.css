@@ -19,6 +19,7 @@
   --hl-strength: 34%;
   --human: #93c9f0;
   --marker: var(--hl);
+  --focus: var(--hl);
   --btn-text: #151b27;
   color-scheme: dark;
 }
@@ -34,6 +35,8 @@
   --hl-strength: 85%;
   --human: #3b6e8f;
   --marker: var(--ink);
+  /* Yellow fails contrast on light paper; this blue reaches about 5:1 on page and sheet. */
+  --focus: #2f5fd0;
   --btn-text: #fbfbf8;
   color-scheme: light;
 }
@@ -49,7 +52,7 @@ body { margin: 0; }
 [hidden] { display: none !important; }
 a { color: inherit; text-underline-offset: 0.2em; text-decoration-color: var(--rule); }
 a:hover { text-decoration-color: currentColor; }
-:focus-visible { outline: 2px solid var(--hl); outline-offset: 3px; border-radius: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 .soft { color: var(--soft); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

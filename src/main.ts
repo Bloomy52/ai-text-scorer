@@ -148,7 +148,15 @@ worker.onerror = (e) => {
   status.textContent = `The analysis worker failed to start. ${e.message}`
 }
 
-input.addEventListener('input', updateControls)
+input.addEventListener('input', () => {
+  // Editing makes a pending result stale; drop it rather than switch views mid-sentence.
+  if (busy) {
+    requestId++
+    busy = false
+    status.textContent = ''
+  }
+  updateControls()
+})
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) analyze()
 })
@@ -174,6 +182,7 @@ function backToWriting(clear: boolean) {
   busy = false
   status.textContent = ''
   if (clear) input.value = ''
+  $('timing').textContent = ''
   updateControls()
   show('compose')
   window.scrollTo({ top: 0 })

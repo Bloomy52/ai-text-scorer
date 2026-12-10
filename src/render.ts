@@ -70,10 +70,27 @@ export function renderResult(result: Analysis, text: string) {
     `Analysed ${result.words.toLocaleString()} words in ${result.elapsedMs.toFixed(0)} ms on your device with the ${result.engine} model.`
 }
 
+/**
+ * Offsets of paragraph breaks, found in one pass. Any run of whitespace that
+ * contains a line break starts a new paragraph, whether or not a blank line
+ * separates them; whitespace before the first word is ignored.
+ */
+function paragraphBreaks(text: string): number[] {
+  const out: number[] = []
+  let i = text.length - text.trimStart().length
+  while (i < text.length) {
+    if (text[i] === '\n') {
+      out.push(i)
+      while (i < text.length && /\s/.test(text[i])) i++
+    } else i++
+  }
+  return out
+}
+
 /** Where a passage sits, in paragraphs, for its margin note. */
 function locate(text: string, segments: Segment[]): string[] {
-  // Any run of line breaks starts a new paragraph, whether or not a blank line separates them.
-  const breaks = (upTo: number) => (text.slice(0, upTo).trimStart().match(/\s*\n\s*/g) ?? []).length
+  const offsets = paragraphBreaks(text)
+  const breaks = (upTo: number) => offsets.filter((o) => o < upTo).length
   const spans = segments.map((s) => [breaks(s.start) + 1, breaks(text.slice(0, s.end).trimEnd().length) + 1] as const)
   return spans.map(([from, to], i) => {
     if (from !== to) return `Paragraphs ${from}–${to}`
@@ -106,7 +123,7 @@ function renderPassages(segments: Segment[], text: string) {
   // With one passage the margin would only repeat the overall score.
   if (scored.length < 2) {
     $('passages').replaceChildren(el('div', { className: 'row' }, el('div', { className: 'text', text: text.trim() })))
-    $('passages-note').textContent = 'This text is too short to score passage by passage, so only the overall score applies.'
+    $('passages-note').textContent = "There aren't enough scorable passages to show separate passage scores."
     return
   }
   const where = locate(text, segments)
