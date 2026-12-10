@@ -1,0 +1,165 @@
+{
+ "model": "distilgpt2",
+ "params": 81912576,
+ "ms_per_doc_gpu": 18.905771683072818,
+ "eval": {
+  "perplexity": {
+   "val": {
+    "n_ai": 400,
+    "n_human": 400,
+    "auc": 0.68525625,
+    "tpr@1%fpr": 0.2425,
+    "tpr@5%fpr": 0.3825
+   },
+   "test (seen sources)": {
+    "n_ai": 400,
+    "n_human": 400,
+    "auc": 0.6961249999999999,
+    "tpr@1%fpr": 0.2375,
+    "tpr@5%fpr": 0.3525
+   },
+   "unseen generators": {
+    "n_ai": 400,
+    "n_human": 400,
+    "auc": 0.48223124999999994,
+    "tpr@1%fpr": 0.02,
+    "tpr@5%fpr": 0.0725
+   },
+   "unseen generator, matched genre": {
+    "n_ai": 400,
+    "n_human": 400,
+    "auc": 0.5562812500000001,
+    "tpr@1%fpr": 0.0325,
+    "tpr@5%fpr": 0.06
+   },
+   "unseen domain": {
+    "n_ai": 400,
+    "n_human": 400,
+    "auc": 0.8208625000000002,
+    "tpr@1%fpr": 0.48,
+    "tpr@5%fpr": 0.625
+   },
+   "adversarial attacks": {
+    "n_ai": 400,
+    "n_human": 221,
+    "auc": 0.7116968325791856,
+    "tpr@1%fpr": 0.2525,
+    "tpr@5%fpr": 0.3275
+   },
+   "HC3 (unseen source)": {
+    "n_ai": 400,
+    "n_human": 400,
+    "auc": 0.989575,
+    "tpr@1%fpr": 0.8475,
+    "tpr@5%fpr": 0.955
+   },
+   "TextSight 2026 models": {
+    "n_ai": 56,
+    "n_human": 338,
+    "auc": 0.783072696534235,
+    "tpr@1%fpr": 0.07142857142857142,
+    "tpr@5%fpr": 0.32142857142857145
+   },
+   "WAG 2026 raw AI": {
+    "n_ai": 400,
+    "n_human": 389,
+    "auc": 0.4567769922879177,
+    "tpr@1%fpr": 0.005,
+    "tpr@5%fpr": 0.03
+   },
+   "WAG 2026 paraphrased": {
+    "n_ai": 46,
+    "n_human": 389,
+    "auc": 0.461160165418576,
+    "tpr@1%fpr": 0.0,
+    "tpr@5%fpr": 0.0
+   },
+   "WAG 2026 humanized": {
+    "n_ai": 400,
+    "n_human": 389,
+    "auc": 0.5340038560411311,
+    "tpr@1%fpr": 0.0075,
+    "tpr@5%fpr": 0.0525
+   }
+  },
+  "fast_detectgpt": {
+   "val": {
+    "n_ai": 400,
+    "n_human": 400,
+    "auc": 0.6795625000000001,
+    "tpr@1%fpr": 0.3075,
+    "tpr@5%fpr": 0.3875
+   },
+   "test (seen sources)": {
+    "n_ai": 400,
+    "n_human": 400,
+    "auc": 0.6979,
+    "tpr@1%fpr": 0.3325,
+    "tpr@5%fpr": 0.4475
+   },
+   "unseen generators": {
+    "n_ai": 400,
+    "n_human": 400,
+    "auc": 0.51595,
+    "tpr@1%fpr": 0.0075,
+    "tpr@5%fpr": 0.0775
+   },
+   "unseen generator, matched genre": {
+    "n_ai": 400,
+    "n_human": 400,
+    "auc": 0.63295625,
+    "tpr@1%fpr": 0.0425,
+    "tpr@5%fpr": 0.11
+   },
+   "unseen domain": {
+    "n_ai": 400,
+    "n_human": 400,
+    "auc": 0.8104125000000001,
+    "tpr@1%fpr": 0.57,
+    "tpr@5%fpr": 0.6675
+   },
+   "adversarial attacks": {
+    "n_ai": 400,
+    "n_human": 221,
+    "auc": 0.7399547511312217,
+    "tpr@1%fpr": 0.29,
+    "tpr@5%fpr": 0.395
+   },
+   "HC3 (unseen source)": {
+    "n_ai": 400,
+    "n_human": 400,
+    "auc": 0.9843187499999999,
+    "tpr@1%fpr": 0.8025,
+    "tpr@5%fpr": 0.94
+   },
+   "TextSight 2026 models": {
+    "n_ai": 56,
+    "n_human": 338,
+    "auc": 0.47638419273034655,
+    "tpr@1%fpr": 0.03571428571428571,
+    "tpr@5%fpr": 0.14285714285714285
+   },
+   "WAG 2026 raw AI": {
+    "n_ai": 400,
+    "n_human": 389,
+    "auc": 0.4842480719794344,
+    "tpr@1%fpr": 0.01,
+    "tpr@5%fpr": 0.05
+   },
+   "WAG 2026 paraphrased": {
+    "n_ai": 46,
+    "n_human": 389,
+    "auc": 0.5300100592377334,
+    "tpr@1%fpr": 0.0,
+    "tpr@5%fpr": 0.021739130434782608
+   },
+   "WAG 2026 humanized": {
+    "n_ai": 400,
+    "n_human": 389,
+    "auc": 0.631060411311054,
+    "tpr@1%fpr": 0.02,
+    "tpr@5%fpr": 0.065
+   }
+  }
+ }
+}

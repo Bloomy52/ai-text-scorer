@@ -1,0 +1,166 @@
+{
+ "exact_duplicates_removed": 531,
+ "overlap_removed": {
+  "test": 182,
+  "val": 210,
+  "attack": 81,
+  "unseen_domain": 2,
+  "unseen_gen": 12,
+  "ext_hc3": 2,
+  "ext_textsight": 3,
+  "ext_apteval": 123,
+  "ext_beemo": 1
+ },
+ "counts": [
+  {
+   "split": "attack",
+   "source": "raid",
+   "human": 221,
+   "ai": 700
+  },
+  {
+   "split": "ext_apteval",
+   "source": "apteval",
+   "human": 273,
+   "ai": 2220
+  },
+  {
+   "split": "ext_beemo",
+   "source": "beemo",
+   "human": 535,
+   "ai": 1806
+  },
+  {
+   "split": "ext_hc3",
+   "source": "hc3",
+   "human": 820,
+   "ai": 999
+  },
+  {
+   "split": "ext_textsight",
+   "source": "textsight",
+   "human": 641,
+   "ai": 56
+  },
+  {
+   "split": "ext_wag",
+   "source": "wag",
+   "human": 389,
+   "ai": 1172
+  },
+  {
+   "split": "lm",
+   "source": "fineweb",
+   "human": 15054,
+   "ai": 0
+  },
+  {
+   "split": "test",
+   "source": "arena",
+   "human": 0,
+   "ai": 2046
+  },
+  {
+   "split": "test",
+   "source": "fineweb",
+   "human": 2366,
+   "ai": 0
+  },
+  {
+   "split": "test",
+   "source": "hape",
+   "human": 1596,
+   "ai": 1613
+  },
+  {
+   "split": "test",
+   "source": "mage",
+   "human": 2539,
+   "ai": 1933
+  },
+  {
+   "split": "test",
+   "source": "raid",
+   "human": 1196,
+   "ai": 2140
+  },
+  {
+   "split": "train",
+   "source": "arena",
+   "human": 0,
+   "ai": 17024
+  },
+  {
+   "split": "train",
+   "source": "fineweb",
+   "human": 18391,
+   "ai": 0
+  },
+  {
+   "split": "train",
+   "source": "hape",
+   "human": 13350,
+   "ai": 13349
+  },
+  {
+   "split": "train",
+   "source": "mage",
+   "human": 21199,
+   "ai": 16110
+  },
+  {
+   "split": "train",
+   "source": "raid",
+   "human": 12215,
+   "ai": 25109
+  },
+  {
+   "split": "unseen_domain",
+   "source": "raid",
+   "human": 919,
+   "ai": 1711
+  },
+  {
+   "split": "unseen_gen",
+   "source": "arena",
+   "human": 0,
+   "ai": 8178
+  },
+  {
+   "split": "unseen_gen_genre",
+   "source": "hape",
+   "human": 0,
+   "ai": 807
+  },
+  {
+   "split": "val",
+   "source": "arena",
+   "human": 0,
+   "ai": 2106
+  },
+  {
+   "split": "val",
+   "source": "fineweb",
+   "human": 2405,
+   "ai": 0
+  },
+  {
+   "split": "val",
+   "source": "hape",
+   "human": 1601,
+   "ai": 1616
+  },
+  {
+   "split": "val",
+   "source": "mage",
+   "human": 2523,
+   "ai": 2053
+  },
+  {
+   "split": "val",
+   "source": "raid",
+   "human": 1201,
+   "ai": 2215
+  }
+ ]
+}
