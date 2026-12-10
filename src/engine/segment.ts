@@ -12,7 +12,7 @@ export function countWords(text: string): number {
 
 const ABBREVIATIONS = new Set([
   'mr', 'mrs', 'ms', 'dr', 'prof', 'sr', 'jr', 'st', 'vs', 'etc', 'e.g', 'i.e',
-  'fig', 'al', 'no', 'vol', 'inc', 'ltd', 'co', 'u.s', 'u.k', 'approx', 'dept',
+  'fig', 'al', 'vol', 'inc', 'ltd', 'co', 'u.s', 'u.k', 'approx', 'dept',
 ])
 
 export interface Span {
@@ -28,7 +28,7 @@ export interface Span {
  */
 export function sentences(text: string): Span[] {
   const out: Span[] = []
-  const boundary = /([.!?]+["'”’)\]]*)(?=\s|$)|\n+/g
+  const boundary = /([.!?]+["'”’)\]]*)|\n+/g
   let start = 0
   const push = (end: number) => {
     let s = start
@@ -39,12 +39,15 @@ export function sentences(text: string): Span[] {
     start = end
   }
   for (const m of text.matchAll(boundary)) {
+    const end = m.index + m[0].length
+    if (m[1] && end < text.length && !/\s/.test(text[end])) continue
     if (m[1]?.startsWith('.')) {
       const before = /(\S+)$/.exec(text.slice(Math.max(0, m.index - 12), m.index))?.[1]?.toLowerCase()
+      if (before === 'no' && m[1] === '.' && /^\s*[0-9]/.test(text.slice(end))) continue
       // Abbreviations and single initials do not end a sentence.
       if (before && (ABBREVIATIONS.has(before) || /^[a-z]$/.test(before))) continue
     }
-    push(m.index + m[0].length)
+    push(end)
   }
   push(text.length)
   return out

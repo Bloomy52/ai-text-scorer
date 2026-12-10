@@ -48,7 +48,8 @@ export function unigramBits(lm: RefLM, w: string): number {
 export function bigramBits(lm: RefLM, prev: string, w: string): number {
   const uni = unigramBits(lm, w)
   const joint = lookup(lm.biFp, lm.biVal, `${prev} ${w}`)
-  if (joint === null) return uni + BACKOFF_PENALTY
-  const cond = joint - unigramBits(lm, prev)
+  const prefix = lookup(lm.uniFp, lm.uniVal, prev)
+  if (joint === null || prefix === null) return uni + BACKOFF_PENALTY
+  const cond = joint - prefix
   return Math.min(Math.max(cond, 0), uni + BACKOFF_PENALTY)
 }

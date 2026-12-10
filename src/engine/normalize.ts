@@ -34,6 +34,13 @@ export function inspectHiddenChars(raw: string): HiddenCharReport {
   return { invisible, homoglyphs }
 }
 
+const FENCE_RE = /[｀\x60]{3}[\s\S]*?(?:[｀\x60]{3}|$)/g
+
+/** Mask fenced blocks without changing the offsets used for highlighting. */
+export function maskFences(raw: string): string {
+  return raw.replace(FENCE_RE, (block) => block.replace(/[^\r\n]/g, ' '))
+}
+
 export function normalize(raw: string): string {
   let t = raw.normalize('NFKC').replace(/\p{Cf}/gu, '')
 
@@ -47,11 +54,14 @@ export function normalize(raw: string): string {
   // Markdown
   t = t.replace(/```[\s\S]*?(```|$)/g, ' ')
   t = t.replace(/!?\[([^\]\n]{0,300})\]\([^)\n]{0,500}\)/g, '$1')
-  t = t.replace(/^[ \t]*\|?[ \t]*:?-{3,}[-:| \t]*$/gm, '') // table rules, hr
+  t = t.replace(/^[ \t]*(?:\|[ \t]*)?:?---[-:| \t]*$/gm, '') // table rules, hr
   t = t.replace(/^[ \t]{0,6}(#{1,6}|>+|[-*+•‣◦▪]|\d{1,3}[.)])[ \t]+/gm, '')
   t = t.replace(/\*\*|__|~~|`/g, '')
   t = t.replace(/(^|[\s("])[*_]([^\s*_][^*_\n]{0,200}?)[*_](?=[\s.,;:!?)"]|$)/gm, '$1$2')
-  t = t.replace(/[ \t]*\|[ \t]*/g, ' ')
+  t = t.replace(/[ \t]+|\|/g, (run, offset: number, text: string) => {
+    if (run === '|') return ' '
+    return text[offset - 1] === '|' || text[offset + run.length] === '|' ? '' : run
+  })
   t = t.replace(/\b(?:https?:\/\/|www\.)\S+/gi, 'URL')
 
   // Typography
@@ -66,7 +76,7 @@ export function normalize(raw: string): string {
   t = t
     .replace(/(\w) n't\b/g, "$1n't")
     .replace(/(\w) '(s|re|ve|ll|d|m)\b/gi, "$1'$2")
-    .replace(/[ \t]+([,.;:!?%)\]])(?=\s|$|["')\]])/g, '$1')
+    .replace(/[ \t]+([,.;:!?%)\]](?=\s|$|["')\]]))?/g, (run, punctuation) => punctuation ?? run)
     .replace(/([([])[ \t]+/g, '$1')
 
   // Whitespace: keep paragraph breaks, collapse everything else.

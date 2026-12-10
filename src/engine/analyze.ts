@@ -1,7 +1,7 @@
 /** The full analysis pipeline for one submitted text. */
 import { explain, metricsTable } from './explain.ts'
 import { type Calibration, type CoreModel, calibrate, thresholdsFor } from './model.ts'
-import { inspectHiddenChars, normalize } from './normalize.ts'
+import { inspectHiddenChars, maskFences, normalize } from './normalize.ts'
 import { countWords, sentences, words } from './segment.ts'
 import type { Analysis, Segment, Verdict } from './types.ts'
 
@@ -48,6 +48,18 @@ export function looksEnglish(normalized: string): boolean {
   return toks.filter((w) => COMMON_ENGLISH.has(w)).length / toks.length > 0.15
 }
 
+/** Use the same passage eligibility rules for highlighting and evaluation. */
+export function scoringPassages(raw: string) {
+  const text = maskFences(raw)
+  const parts = passages(text)
+  if (parts.length < 2) return []
+  const prepared = parts.map(({ start, end }) => {
+    const normalized = normalize(text.slice(start, end))
+    return { start, end, normalized, words: countWords(normalized) }
+  })
+  return prepared.filter((p) => p.words >= MIN_WORDS).length >= 2 ? prepared : []
+}
+
 export function verdictFor(c: Calibration, probability: number, nWords: number): Verdict {
   const t = thresholdsFor(c, nWords)
   if (nWords < MIN_WORDS) return 'inconclusive'
@@ -72,15 +84,14 @@ export async function analyze(raw: string, core: CoreModel, enhanced?: Enhanced)
   let verdict = verdictFor(calibration, probability, nWords)
 
   const segments: Segment[] = []
-  const parts = passages(raw)
+  const parts = scoringPassages(raw)
   if (parts.length > 1) {
     // Passages always use the core model: it is fast enough for long documents.
     for (const p of parts) {
       let prob: number | null = null
       let level: Segment['level'] = 'none'
       if (p.words >= MIN_WORDS) {
-        const slice = normalize(raw.slice(p.start, p.end))
-        const n = countWords(slice)
+        const { normalized: slice, words: n } = p
         const c = core.config.calibration
         prob = calibrate(c, core.score(slice), n)
         const t = thresholdsFor(c, n)
@@ -103,7 +114,7 @@ export async function analyze(raw: string, core: CoreModel, enhanced?: Enhanced)
   const hidden = inspectHiddenChars(raw)
   if (hidden.invisible > 2 || hidden.homoglyphs > 2) {
     caveats.push(
-      `Found ${hidden.invisible} invisible and ${hidden.homoglyphs} look-alike characters, sometimes used to evade detectors. They were removed before scoring.`,
+      `Found ${hidden.invisible} invisible and ${hidden.homoglyphs} look-alike characters, which can affect text analysis.`,
     )
   }
   const strong = segments.filter((s) => s.level === 'strong').length

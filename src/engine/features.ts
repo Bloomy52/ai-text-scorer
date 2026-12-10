@@ -222,7 +222,8 @@ export function denseFeatures(text: string, lm: RefLM): Float32Array {
   const charCondH = windowed(chars, 1000, (w) => {
     const pairs: string[] = []
     for (let i = 0; i + 1 < w.length; i++) pairs.push(w[i] + w[i + 1])
-    return entropy(counts(pairs), pairs.length || 1) - entropy(counts(w), w.length || 1)
+    if (!pairs.length) return 0
+    return Math.max(0, entropy(counts(pairs), pairs.length) - entropy(counts(w.slice(0, -1)), pairs.length))
   })
 
   const pronoun = (re: RegExp) => per100(matches(re, lower))
