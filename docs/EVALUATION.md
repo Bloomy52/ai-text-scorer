@@ -5,7 +5,7 @@
 ## Protocol
 
 - **Splits are grouped** by source document or prompt, for train, validation and familiar-source test sets. The Arena unseen-generator split holds out model families and can share prompts with training.
-- **Leakage check:** 536 exact duplicates removed, and 616 evaluation documents dropped for sharing more than 25% of their 8-word shingles with training text.
+- **Leakage check:** 536 exact duplicates removed, and 616 evaluation documents dropped for sharing more than 25% of their sampled 8-word shingles with the training and reference-LM corpus. The check samples shingles whose hashes are divisible by three.
 - **All fitting** (model selection, calibration, thresholds) used the validation split only.
 - **Never trained on:** Claude, Grok and Kimi models; the RAID *reviews* domain; HC3; TextSight; WasItAIGenerated; APT-Eval; Beemo.
 - One caveat on blindness: after the first training round, poor results on the two 2026 benchmarks prompted adding genre-matched training data (HAP-E). Nothing from those benchmarks was trained on, but they did inform that one data decision.
@@ -90,7 +90,7 @@ There is no single correct label for these. The table shows how verdicts are dis
 
 ## Passage-level analysis
 
-Mixed documents were built by joining a human passage and an AI continuation of the same topic. Across 3295 passages (about 90 words each): **AUC 0.963**, 61.7% of AI passages highlighted, 0.8% of human passages wrongly highlighted. This supports highlighting passages. A long sentence can form its own passage if it meets the word-count rules. These figures come from a parallel corpus resembling part of the training data and are likely optimistic.
+Mixed documents were built by joining a human passage and an AI continuation of the same topic. Across 3295 passages (about 90 words each): **AUC 0.963**. At the strong-highlight threshold, 61.7% of AI passages and 0.8% of human passages received a strong highlight. The evaluation excludes passages with strictly more than 20% and less than 80% AI overlap. The browser can still score eligible passages across authorship boundaries. A long sentence can form its own passage if it meets the word-count rules. These figures come from a parallel corpus resembling part of the training data and are likely optimistic.
 
 ## Detection by unseen generator (core)
 

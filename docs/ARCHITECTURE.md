@@ -30,7 +30,7 @@ Every candidate in this table was built and measured on the same splits, except 
 |---|--:|--:|--:|--:|--:|---|
 | Stylometry + information theory, linear | 0.84 | 0.85 | 0.80 | 2 KB + 256 KB LM | ~3 ms | Features kept, linear model too weak |
 | Same features, boosted trees | 0.95 | 0.92 | 0.73 | 317 KB + 256 KB LM | ~3 ms | **Part of core** |
-| Compression (zlib with per-class dictionaries) | 0.74 | 0.65 | 0.65 | 512 KB | 1 ms per document ¹ | Rejected: weak. LZ complexity survives as one feature |
+| Compression (zlib with per-class dictionaries) | 0.72 | 0.72 | 0.70 | 512 KB | 1 ms per document ¹ | Rejected: weak. LZ complexity survives as one feature |
 | N-gram language-model likelihood ratio (naive Bayes) | 0.75 | 0.75 | 0.84 | 256 KB | ~1 ms | Rejected: transfers well to 2026 data but poor elsewhere |
 | Hashed n-gram logistic regression | 0.93 | 0.90 | 0.78 | 256 KB | ~1 ms | **Part of core** |
 | **Hybrid: n-gram score + features → trees** | **0.97** | **0.93** | 0.74 | **790 KB** | **9 ms** | **Selected core** |
