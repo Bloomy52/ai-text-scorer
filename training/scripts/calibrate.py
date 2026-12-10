@@ -7,7 +7,6 @@ report.json} and artifacts/results.json.
 """
 import gzip
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -28,20 +27,16 @@ TARGET_MISS = 0.10     # AI text labelled "likely human"
 docs = load_docs()
 sets = Sets(docs)
 y = sets.label
-texts = {}
-with open(ART / "normalized.jsonl") as fh:
-    for line in fh:
-        r = json.loads(line)
-        texts[r["id"]] = r["text"]
-WORD = re.compile(r"[^\W_]+(?:['’\-.][^\W_]+)*")
-words = np.array([len(WORD.findall(texts[d["id"]])) for d in docs])
-
 ts = json.loads((ART / "scores" / "core_ts.json").read_text())
-core = np.array([ts.get(str(d["id"]), np.nan) for d in docs])
+# Training rows are deliberately absent from the shipped-engine scoring pass.
+rows = [ts.get(str(d["id"]), {}) for d in docs]
+words = np.array([r.get("words", 0) for r in rows])
+english = np.array([r.get("english", False) for r in rows])
+core = np.array([r.get("score", np.nan) for r in rows])
 neural = np.load(ART / "scores" / f"{NEURAL}-int8.npy")
 
 val = sets.where("val")
-val = val[words[val] >= MIN_WORDS]
+val = val[(words[val] >= MIN_WORDS) & english[val]]
 # Weight classes equally: reported probabilities assume a 50/50 prior.
 weight = np.where(y[val] == 1, 0.5 / y[val].mean(), 0.5 / (1 - y[val].mean()))
 
@@ -75,7 +70,7 @@ def verdicts(cal, prob):
     """+1 likely AI, -1 likely human, 0 inconclusive."""
     out = np.zeros(len(prob), int)
     for (max_words, low), b in zip(BUCKETS, cal["buckets"]):
-        m = (words <= max_words) & (words > low) & (words >= MIN_WORDS)
+        m = (words <= max_words) & (words > low) & (words >= MIN_WORDS) & english
         out[m & (prob >= b["ai"])] = 1
         out[m & (prob < b["human"])] = -1
     return out

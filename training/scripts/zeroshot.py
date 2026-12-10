@@ -28,7 +28,20 @@ with open(ART / "normalized.jsonl") as fh:
         texts[r["id"]] = r["text"]
 sets = Sets(docs)
 rng = np.random.default_rng(0)
-sample = {k: (rng.permutation(p)[:400], rng.permutation(n)[:400]) for k, (p, n) in sets.eval_sets().items()}
+encoded = {}
+
+def sample_class(indices):
+    eligible = []
+    for i in rng.permutation(indices):
+        if i not in encoded:
+            encoded[i] = tok(texts[docs[i]["id"]], truncation=True, max_length=512).input_ids
+        if len(encoded[i]) >= 2:
+            eligible.append(i)
+        if len(eligible) == 400:
+            break
+    return np.array(eligible, dtype=int)
+
+sample = {k: (sample_class(p), sample_class(n)) for k, (p, n) in sets.eval_sets().items()}
 rows = np.unique(np.concatenate([np.r_[p, n] for p, n in sample.values()]))
 
 perplexity = np.zeros(len(docs))
@@ -36,7 +49,7 @@ curvature = np.zeros(len(docs))
 t = time.time()
 with torch.no_grad():
     for i in rows:
-        ids = tok(texts[docs[i]["id"]], truncation=True, max_length=512, return_tensors="pt").input_ids.to(device)
+        ids = torch.tensor([encoded[i]], device=device)
         logp = torch.log_softmax(model(ids).logits[0, :-1].float(), -1)
         target = ids[0, 1:]
         ll = logp.gather(1, target[:, None])[:, 0]

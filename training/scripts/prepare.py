@@ -3,7 +3,7 @@
 Splits
   train / val / test  grouped by source document or prompt (80/10/10)
   lm                  human web text used only for the reference language model
-  unseen_gen          LMArena model families that never appear in training
+  unseen_gen          LMArena model families held out from training (prompts may overlap)
   unseen_domain       a RAID domain (reviews) that never appears in training
   attack              RAID adversarially modified text from test groups
   ext_*               datasets that are never used for training
@@ -288,20 +288,20 @@ def load_apteval():
 
 def load_beemo():
     df = pd.read_parquet(DATA / "beemo" / "train-00000-of-00001.parquet")
-    for r in df.sample(n=700, random_state=SEED).itertuples():
-        group = f"beemo:{r.prompt_id}"
-        variants = [("human_written", 0, r.human_output), ("ai_raw", 1, r.model_output),
-                    ("ai_human_edited", 1, r.human_edits)]
+    for r in df.sample(n=700, random_state=SEED).to_dict("records"):
+        group = f"beemo:{r['prompt_id']}"
+        variants = [("human_written", 0, r["human_output"]), ("ai_raw", 1, r["model_output"]),
+                    ("ai_human_edited", 1, r["human_edits"])]
         for column, tag in (("gpt-4o_edits", "ai_gpt4o_edited"), ("llama-3.1-70b_edits", "ai_llama_edited")):
-            try:
-                edits = ast.literal_eval(getattr(r, "_9" if column == "gpt-4o_edits" else "_8"))
-                variants.append((tag, 1, next(iter(edits[0].values()))))
-            except Exception:
-                pass
+            value = r[column]
+            if isinstance(value, str):
+                edits = ast.literal_eval(value)
+                if edits and edits[0]:
+                    variants.append((tag, 1, next(iter(edits[0].values()))))
         for tag, label, text in variants:
             if isinstance(text, str) and len(text.split()) >= 40:
-                add(head(text), label, "beemo", "ext_beemo", group, r.category,
-                    r.model if label else "", tag)
+                add(head(text), label, "beemo", "ext_beemo", group, r["category"],
+                    r["model"] if label else "", tag)
 
 
 # ------------------------------------------------------------------ Leakage

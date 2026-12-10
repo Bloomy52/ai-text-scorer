@@ -10,8 +10,15 @@ uv pip install --python .venv/bin/python -r requirements.txt
 py() { .venv/bin/python -W ignore "$@"; }
 extract() {
   rm -rf artifacts/features
-  for i in $(seq 0 11); do node scripts/extract.ts "$i" 12 & done
-  wait
+  local pids=() failed=0 i pid
+  for i in $(seq 0 11); do
+    node scripts/extract.ts "$i" 12 &
+    pids+=("$!")
+  done
+  for pid in "${pids[@]}"; do
+    wait "$pid" || failed=1
+  done
+  return "$failed"
 }
 
 ./scripts/download.sh
