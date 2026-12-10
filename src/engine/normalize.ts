@@ -34,7 +34,8 @@ export function inspectHiddenChars(raw: string): HiddenCharReport {
   return { invisible, homoglyphs }
 }
 
-const FENCE_RE = /[｀\x60]{3}[\s\S]*?(?:[｀\x60]{3}|$)/g
+// Format characters are stripped by normalize, so allow them inside raw markers.
+const FENCE_RE = /[｀\x60](?:\p{Cf}*[｀\x60]){2}[\s\S]*?(?:[｀\x60](?:\p{Cf}*[｀\x60]){2}|$)/gu
 
 /** Mask fenced blocks without changing the offsets used for highlighting. */
 export function maskFences(raw: string): string {

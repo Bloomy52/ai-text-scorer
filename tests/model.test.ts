@@ -101,3 +101,16 @@ test('passage scoring retains prose after fenced code and gates normalized lengt
   assert.equal(parts[1].words, 30)
   assert.deepEqual(scoringPassages([prose, urls].join('\n\n')), [])
 })
+
+test('format characters inside fence markers preserve both prose passages', async () => {
+  const prose = 'The book is on the table '.repeat(16).trim() + '.'
+  const plain = '\x60\x60\x60'
+  const split = '\x60\x60\u200b\x60'
+  for (const [open, close] of [[split, plain], [plain, split]]) {
+    const text = [prose, open + '\ncode\n' + close, prose].join('\n\n')
+    const result = await analyze(text, core)
+    assert.equal(result.words, 192)
+    assert.deepEqual(result.segments.map((s) => text.slice(s.start, s.end)), [prose, prose])
+    assert.ok(result.segments.every((s) => s.probability !== null))
+  }
+})
