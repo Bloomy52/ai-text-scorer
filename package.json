@@ -6,13 +6,20 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.ts",
+    "bench": "node tests/bench.ts"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@vitejs/devtools": "^0.8.3",
     "@vitejs/devtools-rolldown": "^0.8.3",
     "@vitejs/devtools-vite": "^0.8.3",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
-  }
+  },
+  "dependencies": {
+    "onnxruntime-web": "^1.31.1"
+  },
+  "license": "MIT"
 }
