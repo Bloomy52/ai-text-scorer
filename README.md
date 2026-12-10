@@ -80,4 +80,4 @@ docs/             architecture, data, evaluation
 
 ## Licence
 
-Code and model weights: [MIT](LICENSE). The weights derive from datasets with their own attribution requirements, listed in [docs/DATA.md](docs/DATA.md).
+Project code and original contributions are under the [MIT license](LICENSE). The enhanced weights are fine-tuned and quantized from Google’s ELECTRA-small discriminator, distributed with the [Apache 2.0 license](public/model/enhanced/LICENSE-APACHE-2.0.txt). See [data sources and attributions](docs/DATA.md).
