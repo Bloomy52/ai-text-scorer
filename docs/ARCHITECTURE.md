@@ -72,7 +72,7 @@ Semantic repetition is covered by cheap proxies (content-word overlap between se
 
 ## Passage analysis
 
-Text is scored in blocks of about 90 words (AUC 0.97 on mixed human/AI documents). Single sentences are not scored: there is not enough evidence in one sentence to justify a colour on it.
+Text is scored in blocks of about 90 words (AUC 0.97 on mixed human/AI documents). A long sentence can form its own passage. Highlights require at least two passages with at least 50 normalized words each.
 
 ## Explanations
 
@@ -80,7 +80,7 @@ Each factor is found by occlusion: the input is replaced with a neutral value an
 
 ## Privacy
 
-Inference runs in a Web Worker. The production build ships a Content-Security-Policy with `default-src 'none'` and `connect-src 'self'`, so the browser itself blocks requests to any other origin. There is no analytics, storage or cookie. An end-to-end run in Chrome recorded only same-origin GET requests with no bodies.
+Inference runs in a Web Worker. The production HTML restricts the document’s connections to its own origin. A URL-based worker needs its own CSP response header for equivalent browser enforcement. The worker fetches model assets from the same origin and keeps submitted text local. There is no analytics, storage or cookie. An end-to-end run in Chrome recorded only same-origin GET requests with no bodies.
 
 ## Not done
 

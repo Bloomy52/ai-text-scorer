@@ -1,9 +1,9 @@
 import { defineConfig, type Plugin } from 'vite'
 
 /**
- * Enforce the privacy promise in the browser: the page may only talk to its own
- * origin, so submitted text cannot be sent anywhere else. Applied to the
- * production build only, because the dev server needs inline scripts.
+ * Restrict document resources and connections in production. The inference
+ * worker is URL-based and needs its own HTTP response policy on hosts that
+ * support response headers. The dev server needs inline scripts.
  */
 const contentSecurityPolicy = (): Plugin => ({
   name: 'content-security-policy',
