@@ -75,6 +75,7 @@ table(["Words", "n", "AUC", "Caught", "FPR"],
 
 p = R["passages"]
 w("## Passage-level analysis\n")
+w("These figures are for the core model.\n")
 w(f"Mixed documents were built by joining a human passage and an AI continuation of the same topic. Across {p['n']} passages "
   f"(about 90 words each): **AUC {p['auc']:.3f}**. At the strong-highlight threshold, "
   f"{pct(p['ai_passages_flagged'])} of AI passages and {pct(p['human_passages_flagged'])} of human passages received a strong highlight. "

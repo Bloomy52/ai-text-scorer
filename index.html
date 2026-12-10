@@ -32,7 +32,7 @@
           <button type="button" class="primary" id="analyze" disabled>Analyse</button>
         </div>
         <div class="enhanced" id="enhanced-row" hidden>
-          <label class="switch">
+          <label class="switch" id="enhanced-switch">
             <input type="checkbox" id="enhanced" />
             <span>Enhanced model</span>
           </label>
@@ -70,7 +70,7 @@
         <div class="card">
           <h3>What moved the score</h3>
           <p class="muted">The signals with the largest effect on this result. These are correlations learned from data, not tells that prove anything on their own.</p>
-          <p class="muted" id="engine-note" hidden>These explanations, the passage highlights and the metrics come from the core model. The enhanced score also uses a neural network whose reasoning can't be broken down this way.</p>
+          <p class="muted" id="engine-note" hidden>These explanations and the metrics come from the core model. The enhanced score and passage highlights also use a neural network whose reasoning can't be broken down this way.</p>
           <ul id="factors" class="factors"></ul>
         </div>
 
@@ -111,7 +111,7 @@
     </main>
 
     <footer class="wrap muted">
-      <p>Open source (MIT). No analytics, no cookies, no network requests with your text.</p>
+      <p></p>
     </footer>
 
     <script type="module" src="/src/main.ts"></script>

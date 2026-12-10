@@ -53,7 +53,7 @@ Semantic repetition is covered by cheap proxies (content-word overlap between se
 
 **Compact LMs for zero-shot detection do not work any more.** distilGPT-2 perplexity is excellent on 2022-era ChatGPT (AUC 0.99) and a coin flip on 2026 models (0.45). Modern output is not especially predictable to a small old model. Larger LMs might do better but cannot be shipped to a browser.
 
-**Small download by default, accuracy on request.** Insisting on under 1 MB for everything would have given up real quality: The enhanced model raises unseen-domain AUC from 0.935 to 0.960 and catches 18 more AI texts per 100 in that set. The false-positive rate also rises from 2.7% to 6.5%. Making everyone download 14 MB would break the fast, light default. So both exist.
+**Small download by default, accuracy on request.** Insisting on under 1 MB for everything would have given up real quality: The enhanced model raises unseen-domain AUC from 0.935 to 0.960 and catches 18 more AI texts per 100 in that set. The false-positive rate also rises from 2.7% to 6.5%. Making everyone download 14 MB would break the fast, light default. So both exist when self-hosting. The GitHub Pages build (`VITE_ENHANCED_ONLY=true`) always uses enhanced, trading the light download for accuracy.
 
 **ELECTRA-small over BERT-tiny.** BERT-tiny is 3× smaller and over 10× faster, and would have met the 100 ms target in enhanced mode too. But it barely improved on the core model out of distribution, which makes it a poor reason to download anything. ELECTRA's gain is large, so enhanced mode accepts ~0.5 s per 1,000 words. The 100 ms target is met by the default engine.
 
@@ -72,7 +72,7 @@ Semantic repetition is covered by cheap proxies (content-word overlap between se
 
 ## Passage analysis
 
-Text is scored in blocks of about 90 words (AUC 0.963 on mixed human/AI documents). A long sentence can form its own passage. Highlights require at least two passages with at least 50 normalized words each.
+Text is scored in blocks of about 90 words by whichever model is active (AUC on mixed human/AI documents: 0.963 core, 0.989 enhanced). A long sentence can form its own passage. Highlights require at least two passages with at least 50 normalized words each.
 
 ## Explanations
 

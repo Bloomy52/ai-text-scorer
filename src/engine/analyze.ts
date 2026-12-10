@@ -86,15 +86,13 @@ export async function analyze(raw: string, core: CoreModel, enhanced?: Enhanced)
   const segments: Segment[] = []
   const parts = scoringPassages(raw)
   if (parts.length > 1) {
-    // Passages always use the core model: it is fast enough for long documents.
     for (const p of parts) {
       let prob: number | null = null
       let level: Segment['level'] = 'none'
       if (p.words >= MIN_WORDS) {
         const { normalized: slice, words: n } = p
-        const c = core.config.calibration
-        prob = calibrate(c, core.score(slice), n)
-        const t = thresholdsFor(c, n)
+        prob = calibrate(calibration, await combine(slice, core.score(slice)), n)
+        const t = thresholdsFor(calibration, n)
         level = prob >= t.ai ? 'strong' : prob >= (t.ai + t.human) / 2 ? 'weak' : 'none'
       }
       segments.push({ start: p.start, end: p.end, probability: prob, level })

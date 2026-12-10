@@ -90,6 +90,8 @@ There is no single correct label for these. The table shows how verdicts are dis
 
 ## Passage-level analysis
 
+These figures are for the core model. With the enhanced model, on the same 3295 passages: AUC 0.989, with a strong highlight on 84.2% of AI passages and 0.4% of human passages.
+
 Mixed documents were built by joining a human passage and an AI continuation of the same topic. Across 3295 passages (about 90 words each): **AUC 0.963**. At the strong-highlight threshold, 61.7% of AI passages and 0.8% of human passages received a strong highlight. The evaluation excludes passages with strictly more than 20% and less than 80% AI overlap. The browser can still score eligible passages across authorship boundaries. A long sentence can form its own passage if it meets the word-count rules. These figures come from a parallel corpus resembling part of the training data and are likely optimistic.
 
 ## Detection by unseen generator (core)

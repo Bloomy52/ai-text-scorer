@@ -2,7 +2,7 @@
 
 An open-source detector for AI-generated English text that runs entirely in your browser. 
 
-> **A score is not proof.** This tool misses much AI text and sometimes flags human writing. Do not use it as the sole basis for accusing, grading or penalising anyone.
+> **A score is not proof.** This tool misses much AI text and sometimes flags human writing. Do not use it as the sole basis for accusing, grading or penalizing anyone.
 
 ## What you get
 
@@ -27,6 +27,8 @@ Share of AI text confidently identified, and share of human text wrongly flagged
 Against the newest models in unfamiliar genres it misses most AI text. It also flagged about **17–19% of human-written technical documentation** as AI in a small sample. Details: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## Size and speed
+
+The [hosted version](https://bloomy52.github.io/ai-text-scorer/) always uses the enhanced model. When you run it yourself, enhanced is a toggle.
 
 | | Core (default) | Enhanced (opt-in) |
 |---|---|---|

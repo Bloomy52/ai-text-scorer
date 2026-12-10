@@ -5,6 +5,8 @@ import type { FromWorker, Report, ReportRow, ToWorker } from './protocol.ts'
 import { SAMPLE_AI, SAMPLE_HUMAN } from './samples.ts'
 
 const MAX_CHARS = 100_000
+// Set by the GitHub Pages build: no model choice, analysis waits for the enhanced model.
+const ENHANCED_ONLY = import.meta.env.VITE_ENHANCED_ONLY === 'true'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const input = $<HTMLTextAreaElement>('text')
@@ -13,6 +15,10 @@ const status = $('status')
 const sampleButtons = ['sample-human', 'sample-ai'].map((id) => $<HTMLButtonElement>(id))
 const limitMessage = 'Text exceeds the 100,000-character limit. Shorten it before analyzing.'
 const enhancedBox = $<HTMLInputElement>('enhanced')
+if (ENHANCED_ONLY) {
+  enhancedBox.checked = true
+  $('enhanced-switch').hidden = true
+}
 
 const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
 const send = (m: ToWorker) => worker.postMessage(m)
@@ -204,13 +210,20 @@ function renderReliability() {
 worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
   switch (data.type) {
     case 'ready':
-      ready = true
+      ready = !ENHANCED_ONLY
       report = data.report
       status.textContent = ''
       if (data.enhancedBytes) {
         enhancedBytes = data.enhancedBytes
         $('enhanced-row').hidden = false
         $('enhanced-note').textContent = `More accurate but slower. Downloads about ${megabytes(enhancedBytes)} once, still runs on your device.`
+      }
+      if (ENHANCED_ONLY) {
+        if (data.enhancedBytes) {
+          status.textContent = 'Loading model…'
+          $('enhanced-note').textContent = `Downloading about ${megabytes(enhancedBytes)}. It runs on your device.`
+          send({ type: 'load-enhanced' })
+        } else status.textContent = 'Could not load the model. Reload the page to try again.'
       }
       renderReliability()
       updateControls()
@@ -229,12 +242,20 @@ worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
     case 'enhanced-ready':
       enhancedReady = true
       enhancedBox.disabled = false
-      $('enhanced-note').textContent = 'Ready. Analyses now use the enhanced model.'
+      if (ENHANCED_ONLY) {
+        ready = true
+        status.textContent = ''
+        $('enhanced-row').hidden = true
+        updateControls()
+      } else $('enhanced-note').textContent = 'Ready. Analyses now use the enhanced model.'
       renderReliability()
       break
     case 'error':
       if (data.scope === 'analyze' && data.id !== requestId) return
-      if (data.scope === 'enhanced') {
+      if (data.scope === 'enhanced' && ENHANCED_ONLY) {
+        $('enhanced-row').hidden = true
+        status.textContent = `Could not load the model: ${data.message}. Reload the page to try again.`
+      } else if (data.scope === 'enhanced') {
         enhancedBox.checked = false
         enhancedBox.disabled = false
         $('enhanced-note').textContent = `Could not load the enhanced model: ${data.message}`
