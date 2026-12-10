@@ -1,0 +1,250 @@
+"""Fit probability calibration and verdict thresholds on validation data, then
+evaluate both engines on everything else.
+
+Inputs: scores/core_ts.json (from evaluate.ts), scores/<neural>-int8.npy.
+Writes: public/model/{core.json (calibration), enhanced/config.json,
+report.json} and artifacts/results.json.
+"""
+import gzip
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import ART, ROOT, Sets, load_docs, metrics  # noqa: E402
+
+NEURAL = sys.argv[1] if len(sys.argv) > 1 else "electra-small"
+OUT = ROOT.parent / "public" / "model"
+MIN_WORDS = 50
+BUCKETS = [(100, 0), (250, 100), (10**9, 250)]  # (maxWords, lower bound)
+TARGET_FPR = 0.01      # human text labelled "likely AI"
+TARGET_MISS = 0.10     # AI text labelled "likely human"
+
+docs = load_docs()
+sets = Sets(docs)
+y = sets.label
+ts = json.loads((ART / "scores" / "core_ts.json").read_text())
+# Training rows are deliberately absent from the shipped-engine scoring pass.
+rows = [ts.get(str(d["id"]), {}) for d in docs]
+words = np.array([r.get("words", 0) for r in rows])
+english = np.array([r.get("english", False) for r in rows])
+core = np.array([r.get("score", np.nan) for r in rows])
+neural = np.load(ART / "scores" / f"{NEURAL}-int8.npy")
+
+val = sets.where("val")
+val = val[(words[val] >= MIN_WORDS) & english[val]]
+# Weight classes equally: reported probabilities assume a 50/50 prior.
+weight = np.where(y[val] == 1, 0.5 / y[val].mean(), 0.5 / (1 - y[val].mean()))
+
+
+def logistic(X, rows_y):
+    m = LogisticRegression(C=1e4, max_iter=5000).fit(X, rows_y, sample_weight=weight)
+    return m.coef_[0], float(m.intercept_[0])
+
+
+def length_term(n):
+    return np.log(np.clip(n, 40, 800) / 200)
+
+
+def fit_calibration(score):
+    L = length_term(words)
+    X = np.column_stack([score, L, score * L])
+    coef, intercept = logistic(X[val], y[val])
+    k = [intercept, *map(float, coef)]
+    prob = 1 / (1 + np.exp(-(k[0] + X @ np.array(k[1:]))))
+    buckets = []
+    for max_words, low in BUCKETS:
+        m = val[(words[val] <= max_words) & (words[val] > low)]
+        human, ai = prob[m][y[m] == 0], prob[m][y[m] == 1]
+        t_ai = max(0.5, float(np.quantile(human, 1 - TARGET_FPR)))
+        t_human = min(0.5, float(np.quantile(ai, TARGET_MISS)))
+        buckets.append({"maxWords": max_words, "human": round(t_human, 4), "ai": round(t_ai, 4)})
+    return {"k": k, "buckets": buckets}, prob
+
+
+def verdicts(cal, prob):
+    """+1 likely AI, -1 likely human, 0 inconclusive."""
+    out = np.zeros(len(prob), int)
+    for (max_words, low), b in zip(BUCKETS, cal["buckets"]):
+        m = (words <= max_words) & (words > low) & (words >= MIN_WORDS) & english
+        out[m & (prob >= b["ai"])] = 1
+        out[m & (prob < b["human"])] = -1
+    return out
+
+
+# ------------------------------------------------------------------ calibrate
+core_cal, core_prob = fit_calibration(core_score := np.nan_to_num(core))
+coef, intercept = logistic(np.column_stack([core_score[val], neural[val]]), y[val])
+blend = [float(coef[0]), float(coef[1]), intercept]
+blended = blend[0] * core_score + blend[1] * neural + blend[2]
+enh_cal, enh_prob = fit_calibration(blended)
+
+cfg = json.loads((OUT / "core.json").read_text())
+cfg["calibration"] = core_cal
+(OUT / "core.json").write_text(json.dumps(cfg))
+
+model_path = OUT / "enhanced" / "model.onnx"
+wasm = ROOT.parent / "node_modules" / "onnxruntime-web" / "dist" / "ort-wasm-simd-threaded.wasm"
+gz = lambda p: len(gzip.compress(p.read_bytes(), 6))
+transfer = gz(model_path) + gz(wasm) + gz(OUT / "enhanced" / "vocab.txt")
+(OUT / "enhanced" / "config.json").write_text(json.dumps(
+    {"bytes": model_path.stat().st_size, "transferBytes": transfer, "blend": blend, "calibration": enh_cal}))
+
+# ------------------------------------------------------------------- evaluate
+SET_NAMES = {
+    "test (seen sources)": "Held-out documents, familiar sources",
+    "unseen generators": "AI models never seen (Claude, Grok, Kimi)",
+    "unseen generator, matched genre": "Unseen model, same genres as the human text",
+    "unseen domain": "Writing domain never seen (reviews)",
+    "adversarial attacks": "Adversarially modified text",
+    "HC3 (unseen source)": "Unseen Q&A corpus (HC3, 2022 ChatGPT)",
+    "TextSight 2026 models": "External 2026 benchmark A (TextSight)",
+    "WAG 2026 raw AI": "External 2026 benchmark B (WasItAIGenerated)",
+    "WAG 2026 paraphrased": "… paraphrased AI text",
+    "WAG 2026 humanized": "… AI text run through “humanizer” tools",
+}
+
+
+def ece(prob, rows, bins=10):
+    """Expected calibration error with classes reweighted to 50/50."""
+    p, t = prob[rows], y[rows]
+    w = np.where(t == 1, 0.5 / max(t.mean(), 1e-9), 0.5 / max(1 - t.mean(), 1e-9)) / len(t)
+    total, table = 0.0, []
+    for i in range(bins):
+        m = (p >= i / bins) & ((p < (i + 1) / bins) | (i == bins - 1))
+        if m.any():
+            conf = float(np.average(p[m], weights=w[m]))
+            acc = float(np.average(t[m], weights=w[m]))
+            total += w[m].sum() * abs(conf - acc)
+            table.append([round(conf, 3), round(acc, 3), int(m.sum())])
+    brier = float(np.sum(w * (p - t) ** 2))
+    return float(total), brier, table
+
+
+def evaluate(score, prob, cal):
+    v = verdicts(cal, prob)
+    out = {}
+    for key, (pos, neg) in sets.eval_sets().items():
+        pos, neg = pos[words[pos] >= MIN_WORDS], neg[words[neg] >= MIN_WORDS]
+        m = metrics(score, pos, neg)
+        both = np.r_[pos, neg]
+        tp, fp = int((v[pos] == 1).sum()), int((v[neg] == 1).sum())
+        # Plain 0.5-threshold figures, then the three-way verdict figures.
+        pred = prob[both] >= 0.5
+        truth = y[both] == 1
+        m.update({
+            "accuracy@0.5": float(((prob[pos] >= .5).mean() + (prob[neg] < .5).mean()) / 2),
+            "precision@0.5": float((pred & truth).sum() / max(pred.sum(), 1)),
+            "recall@0.5": float((prob[pos] >= .5).mean()),
+            "fpr@0.5": float((prob[neg] >= .5).mean()),
+            "detected": float(tp / len(pos)),
+            "false_positives": float(fp / len(neg)),
+            "ai_called_human": float((v[pos] == -1).mean()),
+            "inconclusive": float((v[both] == 0).mean()),
+            "precision_of_ai_verdict": float(tp / max(tp + fp, 1)),
+        })
+        m["ece"], m["brier"], m["reliability"] = ece(prob, both)
+        out[key] = m
+    return out
+
+
+def share(v, rows):
+    rows = rows[words[rows] >= MIN_WORDS]
+    return {"n": int(len(rows)), "likely_ai": float((v[rows] == 1).mean()),
+            "inconclusive": float((v[rows] == 0).mean()), "likely_human": float((v[rows] == -1).mean())}
+
+
+def breakdowns(prob, cal):
+    v = verdicts(cal, prob)
+    s = sets.split
+    out = {"edited": {}, "human_groups": {}, "length": {}, "generators": {}}
+    apt = s == "ext_apteval"
+    for label, mask in [
+        ("Human original", apt & (sets.tag == "original")),
+        ("Human, AI-polished: extremely minor", apt & (sets.tag == "extreme_minor")),
+        ("Human, AI-polished: minor", apt & (sets.tag == "minor")),
+        ("Human, AI-polished: slight major", apt & (sets.tag == "slight_major")),
+        ("Human, AI-polished: major", apt & (sets.tag == "major")),
+        ("Human, AI-polished: ≤10% of text", apt & np.isin(sets.tag, ["pct_01", "pct_05", "pct_10"])),
+        ("Human, AI-polished: 20–35%", apt & np.isin(sets.tag, ["pct_20", "pct_35"])),
+        ("Human, AI-polished: 50–75%", apt & np.isin(sets.tag, ["pct_50", "pct_75"])),
+    ]:
+        rows = np.flatnonzero(mask)
+        if len(rows):
+            out["edited"][label] = share(v, rows)
+    for label, tag in [("Beemo: human-written answer", "human_written"), ("Beemo: raw AI answer", "ai_raw"),
+                       ("Beemo: AI answer edited by a human", "ai_human_edited"),
+                       ("Beemo: AI answer edited by GPT-4o", "ai_gpt4o_edited"),
+                       ("Beemo: AI answer edited by Llama 3.1", "ai_llama_edited")]:
+        rows = np.flatnonzero((s == "ext_beemo") & (sets.tag == tag))
+        if len(rows):
+            out["edited"][label] = share(v, rows)
+    # False positives for specific kinds of human writer.
+    human_ext = (y == 0) & np.isin(s, ["ext_textsight", "ext_wag"])
+    for dom in sorted(set(sets.domain[human_ext])):
+        rows = np.flatnonzero(human_ext & (sets.domain == dom))
+        rows = rows[words[rows] >= MIN_WORDS]
+        if len(rows) >= 30:
+            out["human_groups"][dom] = {"n": int(len(rows)), "false_positives": float((v[rows] == 1).mean())}
+    test = np.flatnonzero(s == "test")
+    for lo, hi in [(50, 100), (100, 200), (200, 400), (400, 10**6)]:
+        r = test[(words[test] >= lo) & (words[test] < hi)]
+        pos, neg = r[y[r] == 1], r[y[r] == 0]
+        out["length"][f"{lo}-{hi if hi < 10**6 else ''}"] = {
+            "n": int(len(r)), "auc": float(roc_auc_score(y[r], prob[r])),
+            "detected": float((v[pos] == 1).mean()), "false_positives": float((v[neg] == 1).mean())}
+    unseen = np.flatnonzero((s == "unseen_gen") & (words >= MIN_WORDS))
+    for g in sorted(set(sets.generator[unseen])):
+        r = unseen[sets.generator[unseen] == g]
+        out["generators"][g] = {"n": int(len(r)), "detected": float((v[r] == 1).mean())}
+    return out
+
+
+results = {
+    "neural": NEURAL,
+    "blend": blend,
+    "calibration": {"core": core_cal, "enhanced": enh_cal},
+    "engines": {},
+}
+report = {}
+for engine, score, prob, cal in (("core", core_score, core_prob, core_cal),
+                                 ("enhanced", blended, enh_prob, enh_cal)):
+    ev = evaluate(score, prob, cal)
+    results["engines"][engine] = {"eval": ev, **breakdowns(prob, cal)}
+    report[engine] = [
+        {"set": SET_NAMES[k], "nHuman": m["n_human"], "nAI": m["n_ai"], "auc": round(m["auc"], 4),
+         "detected": round(m["detected"], 4), "falsePositives": round(m["false_positives"], 4)}
+        for k, m in ev.items() if k in SET_NAMES
+    ]
+    print(f"\n===== {engine}  thresholds={cal['buckets']}")
+    for k, m in ev.items():
+        print(f"  {k:32} auc={m['auc']:.3f} acc={m['accuracy@0.5']:.3f} P={m['precision@0.5']:.3f} "
+              f"R={m['recall@0.5']:.3f} | caught={m['detected']:.3f} FPR={m['false_positives']:.4f} "
+              f"inc={m['inconclusive']:.2f} ece={m['ece']:.3f}")
+    for section in ("edited", "human_groups", "length"):
+        print(f"  -- {section}")
+        for k, r in results["engines"][engine][section].items():
+            print("    ", k, {a: round(b, 3) for a, b in r.items()})
+
+# Passage-level localisation inside mixed documents (core model only).
+mixed = json.loads((ART / "scores" / "passages.json").read_text())
+pl = np.array([m["label"] for m in mixed])
+ps = np.array([m["score"] for m in mixed])
+pw = np.array([m["words"] for m in mixed])
+L = length_term(pw)
+k = core_cal["k"]
+pp = 1 / (1 + np.exp(-(k[0] + k[1] * ps + k[2] * L + k[3] * ps * L)))
+flag = np.zeros(len(pp), bool)
+for (max_words, low), b in zip(BUCKETS, core_cal["buckets"]):
+    flag |= (pw <= max_words) & (pw > low) & (pp >= b["ai"])
+results["passages"] = {"n": len(mixed), "auc": float(roc_auc_score(pl, ps)),
+                       "ai_passages_flagged": float(flag[pl == 1].mean()),
+                       "human_passages_flagged": float(flag[pl == 0].mean())}
+print("\npassages:", results["passages"])
+
+(OUT / "report.json").write_text(json.dumps(report))
+(ART / "results.json").write_text(json.dumps(results, indent=1))
