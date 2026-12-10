@@ -1,6 +1,6 @@
 # AI Text Scorer
 
-An open-source detector for AI-generated English text that runs entirely in your browser. No server, no API keys, and your text never leaves your device.
+An open-source detector for AI-generated English text that runs entirely in your browser. 
 
 > **A score is not proof.** This tool misses much AI text and sometimes flags human writing. Do not use it as the sole basis for accusing, grading or penalising anyone.
 
@@ -33,6 +33,10 @@ Against the newest models in unfamiliar genres it misses most AI text. It also f
 | Download | 842 KB (590 KB gzipped) | about 14 MB more |
 | 1,000 words (Chrome, Apple M5 Pro) | 9 ms | 510 ms |
 
+## Using the tool
+You can use the tool in your browser on GitHub Pages as (https://bloomy52.github.io/ai-text-scorer/) or [host it yourself](#run-it). It works offline after the first load.
+
+
 ## Run it
 
 Requires Node 24 or newer.
@@ -44,14 +48,6 @@ npm test
 npm run bench      # latency and memory
 npm run build      # static site in dist/
 ```
-
-## Deploy to GitHub Pages
-
-1. Push the repository to GitHub with `main` as the default branch.
-2. In **Settings → Pages**, set **Source** to **GitHub Actions**.
-3. Push to `main`. The workflow in `.github/workflows/deploy.yml` tests, builds and publishes.
-
-Asset paths are relative, so it works at `https://<user>.github.io/<repo>/`. The model files in `public/model/` are committed to the repository (about 15 MB; no Git LFS needed).
 
 ## Retrain
 
