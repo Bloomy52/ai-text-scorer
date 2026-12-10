@@ -10,6 +10,8 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const input = $<HTMLTextAreaElement>('text')
 const analyzeButton = $<HTMLButtonElement>('analyze')
 const status = $('status')
+const sampleButtons = ['sample-human', 'sample-ai'].map((id) => $<HTMLButtonElement>(id))
+const limitMessage = 'Text exceeds the 100,000-character limit. Shorten it before analyzing.'
 const enhancedBox = $<HTMLInputElement>('enhanced')
 
 const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
@@ -41,7 +43,13 @@ const megabytes = (b: number) => `${(b / 1e6).toFixed(1)} MB`
 function updateControls() {
   const words = countWords(input.value)
   $('count').textContent = `${words.toLocaleString()} ${words === 1 ? 'word' : 'words'}`
-  analyzeButton.disabled = !ready || busy || words === 0
+  const oversized = input.value.length > MAX_CHARS
+  analyzeButton.disabled = !ready || busy || words === 0 || oversized
+  for (const button of sampleButtons) button.disabled = busy
+  if (oversized && ready && !busy) {
+    status.textContent = limitMessage
+    $('results').hidden = true
+  } else if (status.textContent === limitMessage) status.textContent = ''
 }
 
 function analyze() {
@@ -49,7 +57,7 @@ function analyze() {
   busy = true
   updateControls()
   status.textContent = 'Analysing…'
-  analysedText = input.value.slice(0, MAX_CHARS)
+  analysedText = input.value
   send({ type: 'analyze', id: ++requestId, text: analysedText, enhanced: enhancedBox.checked && enhancedReady })
 }
 
@@ -121,7 +129,7 @@ function renderPassages(result: Analysis) {
   card.hidden = scored.length < 2
   if (card.hidden) return
   $('passages-note').textContent =
-    'Scored in blocks of several sentences, because a single sentence carries too little evidence to judge. ' +
+    'Passages usually group several sentences. A long sentence can form its own passage. ' +
     'Passage scores are noticeably less reliable than the overall result.'
   const nodes: Node[] = []
   let at = 0
@@ -225,6 +233,7 @@ worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
       renderReliability()
       break
     case 'error':
+      if (data.scope === 'analyze' && data.id !== requestId) return
       if (data.scope === 'enhanced') {
         enhancedBox.checked = false
         enhancedBox.disabled = false
@@ -254,6 +263,7 @@ enhancedBox.addEventListener('change', () => {
   renderReliability()
 })
 const fill = (text: string) => {
+  if (busy) return
   input.value = text
   updateControls()
   analyze()

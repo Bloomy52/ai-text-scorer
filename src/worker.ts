@@ -97,6 +97,7 @@ addEventListener('message', async ({ data }: MessageEvent<ToWorker>) => {
     }
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e)
-    post({ type: 'error', scope: data.type === 'load-enhanced' ? 'enhanced' : 'analyze', message })
+    if (data.type === 'analyze') post({ type: 'error', scope: 'analyze', id: data.id, message })
+    else post({ type: 'error', scope: 'enhanced', message })
   }
 })

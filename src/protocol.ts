@@ -26,4 +26,5 @@ export type FromWorker =
   | { type: 'result'; id: number; result: Analysis }
   | { type: 'enhanced-progress'; loaded: number; total: number }
   | { type: 'enhanced-ready' }
-  | { type: 'error'; message: string; scope: 'init' | 'analyze' | 'enhanced' }
+  | { type: 'error'; message: string; scope: 'init' | 'enhanced' }
+  | { type: 'error'; message: string; scope: 'analyze'; id: number }
