@@ -6,11 +6,12 @@ An open-source detector for AI-generated English text that runs entirely in your
 
 ## What you get
 
-- An overall score with a three-way verdict: likely AI, likely human, or inconclusive
-- Passage-level highlighting
-- The signals that moved the score, and linguistic metrics compared with typical human and AI ranges
+- A verdict written as a sentence, such as "At 98, this reads like AI writing.", with a three-way call: likely AI, likely human, or inconclusive (no verdict below 50 words)
+- Your text with each passage highlighted by how strongly it leans AI, and its score and a short note in the margin
+- The signals that moved the score, on a scale from "toward human" to "toward AI"
+- Every linguistic measurement plotted against the typical human and AI ranges
 - Measured accuracy shown in the app, including where it does badly
-- Light and dark mode, desktop and mobile layouts
+- Dark mode by default, with a light mode that is remembered; desktop and mobile layouts
 
 ## How good is it?
 
@@ -32,11 +33,14 @@ The [hosted version](https://bloomy52.github.io/ai-text-scorer/) always uses the
 
 | | Core (default) | Enhanced (opt-in) |
 |---|---|---|
-| Download | 842 KB (590 KB gzipped) | about 14 MB more |
+| Download | 899 KB (637 KB gzipped) | about 14 MB more |
 | 1,000 words (Chrome, Apple M5 Pro) | 9 ms | 510 ms |
 
 ## Using the tool
-You can use the tool in your browser on GitHub Pages as (https://bloomy52.github.io/ai-text-scorer/) or [host it yourself](#run-it). It works offline after the first load.
+
+Use it in your browser at [bloomy52.github.io/ai-text-scorer](https://bloomy52.github.io/ai-text-scorer/), or [host it yourself](#run-it). It works offline after the first load.
+
+Paste your text and choose **Analyse** (or press Ctrl+Enter / Cmd+Enter). With an empty text box you can try a human or AI sample instead. On the result page, **Edit text** takes you back to your text and **Check new text** starts over.
 
 
 ## Run it
@@ -63,7 +67,8 @@ Downloads the public datasets (about 15 GB), trains every candidate, exports the
 
 ```
 src/engine/       detection engine (shared by browser and training)
-src/              UI and Web Worker
+src/              UI (main.ts, render.ts, style.css) and Web Worker
+src/fonts/        self-hosted Schibsted Grotesk
 public/model/     trained weights
 training/         data preparation, training, evaluation
 tests/            unit tests and benchmark
@@ -80,3 +85,5 @@ docs/             architecture, data, evaluation
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) for full details.
 
 The enhanced weights are fine-tuned and quantized from Google’s ELECTRA-small discriminator, distributed with the [Apache 2.0 license](public/model/enhanced/LICENSE-APACHE-2.0.txt). See [data sources and attributions](docs/DATA.md).
+
+The interface uses [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk), licensed under the [SIL Open Font License 1.1](public/fonts/SchibstedGrotesk-OFL.txt).
