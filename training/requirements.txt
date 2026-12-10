@@ -1,0 +1,12 @@
+numpy
+scipy
+scikit-learn>=1.5
+pandas
+pyarrow
+lightgbm
+torch
+transformers
+onnx
+onnxruntime
+huggingface_hub
+fsspec
