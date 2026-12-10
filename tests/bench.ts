@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { analyze } from '../src/engine/analyze.ts'
 import { CoreModel } from '../src/engine/model.ts'
 import { NeuralModel } from '../src/engine/neural.ts'
-import { countWords, words } from '../src/engine/segment.ts'
+import { countWords } from '../src/engine/segment.ts'
 import { parseVocab } from '../src/engine/wordpiece.ts'
 import { SAMPLE_AI, SAMPLE_HUMAN } from '../src/samples.ts'
 
@@ -20,7 +20,7 @@ function textOf(n: number, rotate: number): string {
   const pool = `${SAMPLE_HUMAN}\n\n${SAMPLE_AI}`.split(/(?<=[.!?])\s+/)
   let out = ''
   for (let i = rotate; countWords(out) < n; i++) out += `${pool[i % pool.length]} `
-  return out.split(/\s+/).slice(0, n).join(' ')
+  return out.trim().split(/\s+/).slice(0, n).join(' ')
 }
 
 async function time(label: string, runs: number, fn: (i: number) => Promise<unknown>) {
@@ -42,7 +42,8 @@ const core = new CoreModel(json('core.json'), bytes('ngram.bin').buffer, bytes('
 console.log(`core load ${(performance.now() - t).toFixed(1)} ms`)
 
 for (const n of [250, 1000, 5000]) {
-  await time(`core, ${n} words`, 40, (i) => analyze(textOf(n, i), core))
+  const inputs = Array.from({ length: 40 }, (_, i) => textOf(n, i))
+  await time(`core, ${n} words`, inputs.length, (i) => analyze(inputs[i], core))
 }
 console.log(`resident memory added by core engine: ${(mb() - before).toFixed(0)} MB`)
 
@@ -53,7 +54,8 @@ console.log(`\nenhanced load ${(performance.now() - t).toFixed(0)} ms`)
 const config = json('enhanced/config.json')
 const enhanced = { blend: config.blend, calibration: config.calibration, score: (s: string) => neural.score(s) }
 for (const n of [250, 1000, 5000]) {
-  await time(`enhanced, ${n} words`, 15, (i) => analyze(textOf(n, i), core, enhanced))
+  const inputs = Array.from({ length: 15 }, (_, i) => textOf(n, i))
+  await time(`enhanced, ${n} words`, inputs.length, (i) => analyze(inputs[i], core, enhanced))
 }
 console.log(`resident memory added by enhanced model: ${(mb() - withCore).toFixed(0)} MB`)
-if (words(textOf(1000, 0)).length < 900) throw new Error('benchmark text generator is broken')
+if (countWords(textOf(1000, 0)) < 900) throw new Error('benchmark text generator is broken')
