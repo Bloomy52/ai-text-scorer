@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { denseFeatures, FEATURES } from '../src/engine/features.ts'
+import { ngramCounts } from '../src/engine/ngrams.ts'
+import { inspectHiddenChars, normalize } from '../src/engine/normalize.ts'
+import { parseRefLM } from '../src/engine/reflm.ts'
+import { countWords, sentences } from '../src/engine/segment.ts'
+
+const bin = readFileSync(new URL('../public/model/reflm.bin', import.meta.url))
+const lm = parseRefLM(new Uint8Array(bin).buffer)
+
+test('normalize removes markdown so chat formatting is not a signal', () => {
+  const md = '## Title\n\n- **Bold** item with a [link](https://example.com)\n- `code` item'
+  assert.equal(normalize(md), 'Title\nBold item with a link code item')
+})
+
+test('normalize undoes dataset tokenizer artefacts', () => {
+  assert.equal(normalize("I do n't know , it 's fine ."), "I don't know, it's fine.")
+})
+
+test('normalize defeats zero-width and homoglyph evasion', () => {
+  const evaded = 'The qu​ick brown fоx jumps over the lazy dog'
+  assert.equal(normalize(evaded), 'The quick brown fox jumps over the lazy dog')
+  assert.deepEqual(inspectHiddenChars(evaded), { invisible: 1, homoglyphs: 1 })
+})
+
+test('normalize leaves genuine Cyrillic text alone', () => {
+  assert.equal(normalize('Привет, как дела сегодня?'), 'Привет, как дела сегодня?')
+})
+
+test('sentence offsets index into the original string', () => {
+  const text = 'Dr. Smith arrived at 3 p.m. today. Was it late? Yes!\nNew line'
+  const spans = sentences(text)
+  for (const s of spans) assert.equal(text.slice(s.start, s.end), s.text)
+  assert.equal(spans.at(-1)?.text, 'New line')
+  assert.ok(spans[0].text.startsWith('Dr. Smith arrived'))
+})
+
+test('features are finite and complete for degenerate input', () => {
+  for (const text of ['', 'a', '!!!', '12345', 'word '.repeat(3000)]) {
+    const f = denseFeatures(normalize(text), lm)
+    assert.equal(f.length, FEATURES.length)
+    assert.ok(f.every(Number.isFinite), `non-finite feature for ${JSON.stringify(text.slice(0, 10))}`)
+  }
+})
+
+test('feature ids are unique', () => {
+  assert.equal(new Set(FEATURES.map((f) => f.id)).size, FEATURES.length)
+})
+
+test('hashing is deterministic and folding is consistent across table sizes', () => {
+  const text = normalize('Folding a large table into a small one must agree with hashing directly.')
+  const big = ngramCounts(text, 20)
+  const folded = new Map<number, number>()
+  for (const [k, v] of big) folded.set(k & 0xffff, (folded.get(k & 0xffff) ?? 0) + v)
+  assert.deepEqual([...folded].sort(), [...ngramCounts(text, 16)].sort())
+})
+
+test('word counting', () => {
+  assert.equal(countWords("It's a well-known fact: 3.5 isn't 4."), 7)
+})
