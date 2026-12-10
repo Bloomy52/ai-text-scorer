@@ -1,0 +1,15 @@
+/** Public-domain human text: Charles Darwin, On the Origin of Species (1859), Introduction. */
+export const SAMPLE_HUMAN = `When on board H.M.S. 'Beagle,' as naturalist, I was much struck with certain facts in the distribution of the inhabitants of South America, and in the geological relations of the present to the past inhabitants of that continent. These facts seemed to me to throw some light on the origin of species—that mystery of mysteries, as it has been called by one of our greatest philosophers. On my return home, it occurred to me, in 1837, that something might perhaps be made out on this question by patiently accumulating and reflecting on all sorts of facts which could possibly have any bearing on it. After five years' work I allowed myself to speculate on the subject, and drew up some short notes; these I enlarged in 1844 into a sketch of the conclusions, which then seemed to me probable: from that period to the present day I have steadily pursued the same object. I hope that I may be excused for entering on these personal details, as I give them to show that I have not been hasty in coming to a decision.
+
+My work is now nearly finished; but as it will take me two or three more years to complete it, and as my health is far from strong, I have been urged to publish this Abstract. I have more especially been induced to do this, as Mr. Wallace, who is now studying the natural history of the Malay archipelago, has arrived at almost exactly the same general conclusions that I have on the origin of species.`
+
+/** Written by an AI assistant for this demo. */
+export const SAMPLE_AI = `Urban gardening has become an increasingly popular way for city residents to reconnect with nature while contributing to their communities. Whether you have a spacious rooftop or just a sunny windowsill, there are many ways to get started.
+
+First, consider the amount of light your space receives. Most vegetables and herbs thrive with at least six hours of direct sunlight each day. If your area is shadier, leafy greens such as spinach and lettuce can still perform well. Next, choose containers that provide adequate drainage, as standing water can quickly lead to root rot.
+
+Soil quality is equally important. A well-balanced potting mix retains moisture while allowing air to circulate around the roots. Adding compost can further enrich the soil and support healthy growth throughout the season.
+
+Beyond the practical benefits of fresh produce, urban gardening offers meaningful advantages for mental well-being. Tending to plants encourages mindfulness, reduces stress, and provides a rewarding sense of accomplishment. Community gardens, in particular, foster connections between neighbors who might otherwise never meet.
+
+Ultimately, urban gardening is about more than growing food. It is an opportunity to create greener, more resilient neighborhoods, one pot at a time. By starting small and learning as you go, you can enjoy the process and watch your efforts flourish.`
