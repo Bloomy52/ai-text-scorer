@@ -79,5 +79,6 @@ docs/             architecture, data, evaluation
 - [Evaluation](docs/EVALUATION.md)
 
 ## Licence
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) for full details.
 
-Project code and original contributions are under the [MIT license](LICENSE). The enhanced weights are fine-tuned and quantized from Google’s ELECTRA-small discriminator, distributed with the [Apache 2.0 license](public/model/enhanced/LICENSE-APACHE-2.0.txt). See [data sources and attributions](docs/DATA.md).
+The enhanced weights are fine-tuned and quantized from Google’s ELECTRA-small discriminator, distributed with the [Apache 2.0 license](public/model/enhanced/LICENSE-APACHE-2.0.txt). See [data sources and attributions](docs/DATA.md).
