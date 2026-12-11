@@ -131,7 +131,7 @@ button.link:disabled { opacity: 0.45; cursor: default; }
 .ms-head { grid-template-columns: 1fr auto; align-items: center; padding-bottom: 1.4rem; }
 .ms-head h2 { margin: 0; font-size: 1.35rem; font-weight: 650; letter-spacing: -0.01em; }
 .ms-head h2 .soft { font-weight: 450; }
-.actions { display: flex; gap: 0.7rem; justify-content: flex-end; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; justify-content: flex-end; }
 .text { max-width: 40em; padding: 0.6rem 0; font-size: 1.16rem; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .text mark { color: inherit; background: transparent; }
 .text mark.lean { background: linear-gradient(transparent 10%, color-mix(in srgb, var(--hl) calc(var(--p) * var(--hl-strength)), transparent) 10% 92%, transparent 92%); padding: 0 0.1em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
