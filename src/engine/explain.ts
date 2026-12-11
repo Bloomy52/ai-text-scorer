@@ -12,7 +12,7 @@ import type { Factor, Metric } from './types.ts'
 const fmt = (x: number) => (Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1) : x.toFixed(2))
 
 /** Words whose own hash bucket pushes hardest in the given direction. */
-function telltaleWords(model: CoreModel, text: string, direction: 1 | -1): string[] {
+export function telltaleWords(model: CoreModel, text: string, direction: 1 | -1, limit = 5): string[] {
   const { bits } = model.config.ngram
   const scored = new Map<string, number>()
   for (const w of words(text.toLowerCase())) {
@@ -22,7 +22,7 @@ function telltaleWords(model: CoreModel, text: string, direction: 1 | -1): strin
   return [...scored]
     .filter(([, v]) => v > 0.15)
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
+    .slice(0, limit)
     .map(([w]) => w)
 }
 
@@ -34,11 +34,15 @@ export function wordBucket(w: string, bits: number): number {
   return h & ((1 << bits) - 1)
 }
 
-export function explain(model: CoreModel, text: string, x: Float32Array, limit = 7): Factor[] {
+/**
+ * The inputs that moved the score most. `only` limits which inputs are probed
+ * (indices into x, 0 being the n-gram score); by default all of them are.
+ */
+export function explain(model: CoreModel, text: string, x: Float32Array, limit = 7, only?: number[]): Factor[] {
   const base = model.evaluate(x)
   const probe = x.slice()
   const effects: { index: number; weight: number }[] = []
-  for (let i = 0; i < x.length; i++) {
+  for (const i of only ?? x.keys()) {
     if (i === 0) probe[0] = 0
     else {
       const s = model.config.stats[model.config.features[i - 1]]
@@ -56,6 +60,7 @@ export function explain(model: CoreModel, text: string, x: Float32Array, limit =
       if (index === 0) {
         const examples = telltaleWords(model, text, weight > 0 ? 1 : -1)
         return {
+          id: 'ngram',
           label: 'Wording and character patterns',
           help:
             `Short sequences of letters and words that the model associates with ${toward === 'ai' ? 'AI' : 'human'} writing.` +
@@ -67,6 +72,7 @@ export function explain(model: CoreModel, text: string, x: Float32Array, limit =
       const def = FEATURES[index - 1]
       const s = model.config.stats[def.id]
       return {
+        id: def.id,
         label: def.label,
         help: def.help,
         toward,

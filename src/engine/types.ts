@@ -1,6 +1,8 @@
 export type Verdict = 'likely-ai' | 'likely-human' | 'inconclusive'
 
 export interface Factor {
+  /** Feature id, or 'ngram' for the wording and character pattern score. */
+  id: string
   label: string
   help: string
   /** Which way this signal pushed the score. */
@@ -31,6 +33,13 @@ export interface Segment {
   /** Calibrated probability for this passage, or null if too short to score. */
   probability: number | null
   level: 'strong' | 'weak' | 'none'
+  /** Plain-language reasons for the passage score, strongest first. They describe the core model. */
+  reasons: Reason[]
+}
+
+export interface Reason {
+  text: string
+  toward: 'ai' | 'human'
 }
 
 export interface Thresholds {

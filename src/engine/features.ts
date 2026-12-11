@@ -31,9 +31,12 @@ const FUNCTION_WORDS = [
   'can', 'will', 'would', 'by', 'these', 'also', 'than',
 ]
 
-const TRANSITIONS = /\b(however|moreover|furthermore|additionally|consequently|therefore|thus|overall|ultimately|notably|importantly|in conclusion|in summary|in addition|on the other hand|as a result|for example|for instance)\b/g
-const HEDGES = /\b(may|might|could|perhaps|possibly|likely|generally|typically|often|usually|arguably|somewhat|seems?|appears?|tends? to)\b/g
-const INTENSIFIERS = /\b(very|really|so|totally|absolutely|literally|extremely|pretty|quite|super|definitely)\b/g
+export const TRANSITIONS = /\b(however|moreover|furthermore|additionally|consequently|therefore|thus|overall|ultimately|notably|importantly|in conclusion|in summary|in addition|on the other hand|as a result|for example|for instance)\b/g
+export const HEDGES = /\b(may|might|could|perhaps|possibly|likely|generally|typically|often|usually|arguably|somewhat|seems?|appears?|tends? to)\b/g
+export const INTENSIFIERS = /\b(very|really|so|totally|absolutely|literally|extremely|pretty|quite|super|definitely)\b/g
+export const CONTRACTIONS = /\b\w+(n't|'re|'ve|'ll|'m|'d)\b|\b(it|that|there|he|she|what)'s\b/g
+export const FIRST_PERSON = /\b(i|me|my|mine|myself)\b/g
+export const ABSTRACT_NOUN = /(tion|ment|ness|ity)s?$/
 
 const f = (id: string, label: string, group: FeatureGroup, help: string): FeatureDef =>
   ({ id, label, group, help })
@@ -286,16 +289,16 @@ export function denseFeatures(text: string, lm: RefLM): Float32Array {
     sents.filter((s) => /^\p{Ll}/u.test(s.text)).length / nSent,
     per100(raw.filter((w) => w === 'i').length),
 
-    pronoun(/\b(i|me|my|mine|myself)\b/g),
+    pronoun(FIRST_PERSON),
     pronoun(/\b(we|us|our|ours)\b/g),
     pronoun(/\b(you|your|yours|yourself)\b/g),
     pronoun(/\b(he|she|they|him|her|them|his|their)\b/g),
-    pronoun(/\b\w+(n't|'re|'ve|'ll|'m|'d)\b|\b(it|that|there|he|she|what)'s\b/g),
+    pronoun(CONTRACTIONS),
     pronoun(TRANSITIONS),
     pronoun(HEDGES),
     pronoun(INTENSIFIERS),
     per100(toks.filter((w) => w.length > 4 && w.endsWith('ly')).length),
-    per100(toks.filter((w) => w.length > 5 && /(tion|ment|ness|ity)s?$/.test(w)).length),
+    per100(toks.filter((w) => w.length > 5 && ABSTRACT_NOUN.test(w)).length),
     per100(toks.filter((w) => w.length > 5 && w.endsWith('ing')).length),
     ...FUNCTION_WORDS.map((w) => per100(tokenCounts.get(w) ?? 0)),
   ]

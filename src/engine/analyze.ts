@@ -2,6 +2,7 @@
 import { explain, metricsTable } from './explain.ts'
 import { type Calibration, type CoreModel, calibrate, thresholdsFor } from './model.ts'
 import { inspectHiddenChars, maskFences, normalize } from './normalize.ts'
+import { reasonsFor } from './reasons.ts'
 import { countWords, sentences, words } from './segment.ts'
 import type { Analysis, Segment, Verdict } from './types.ts'
 
@@ -89,13 +90,16 @@ export async function analyze(raw: string, core: CoreModel, enhanced?: Enhanced)
     for (const p of parts) {
       let prob: number | null = null
       let level: Segment['level'] = 'none'
+      let reasons: Segment['reasons'] = []
       if (p.words >= MIN_WORDS) {
         const { normalized: slice, words: n } = p
-        prob = calibrate(calibration, await combine(slice, core.score(slice)), n)
+        const px = core.inputs(slice)
+        prob = calibrate(calibration, await combine(slice, core.evaluate(px)), n)
         const t = thresholdsFor(calibration, n)
         level = prob >= t.ai ? 'strong' : prob >= (t.ai + t.human) / 2 ? 'weak' : 'none'
+        reasons = reasonsFor(core, slice, px)
       }
-      segments.push({ start: p.start, end: p.end, probability: prob, level })
+      segments.push({ start: p.start, end: p.end, probability: prob, level, reasons })
     }
   }
 

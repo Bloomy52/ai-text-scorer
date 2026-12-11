@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { denseFeatures, FEATURES } from '../src/engine/features.ts'
 import { ngramCounts } from '../src/engine/ngrams.ts'
 import { inspectHiddenChars, normalize } from '../src/engine/normalize.ts'
+import { describe, quoteList } from '../src/engine/reasons.ts'
 import { bigramBits, parseRefLM, unigramBits } from '../src/engine/reflm.ts'
 import { countWords, sentences } from '../src/engine/segment.ts'
 
@@ -76,4 +77,30 @@ test('conditional character entropy uses only characters with successors', () =>
 
 test('a missing prefix unigram triggers backoff even if the bigram exists', () => {
   assert.equal(bigramBits(lm, 'quoth', 'the'), unigramBits(lm, 'the') + 1.3)
+})
+
+// Typical human writing varies sentence length more than AI writing (medians 8 and 4).
+const SPREAD = { human: [4, 8, 12] as [number, number, number], ai: [2, 4, 6] as [number, number, number] }
+
+test('a reason states what is true of the measurement', () => {
+  assert.equal(describe('sent_len_sd', 3, SPREAD, 'ai', ''), 'The sentences are all about the same length.')
+  assert.equal(describe('sent_len_sd', 9, SPREAD, 'human', ''), 'Short and long sentences are mixed.')
+})
+
+test('no reason when the measurement and its push disagree', () => {
+  // Low spread is on the AI side; if the model pushed toward human anyway, say nothing.
+  assert.equal(describe('sent_len_sd', 3, SPREAD, 'human', ''), null)
+  assert.equal(describe('sent_len_sd', 9, SPREAD, 'ai', ''), null)
+  assert.equal(describe('not_a_feature', 3, SPREAD, 'ai', ''), null)
+})
+
+test('reasons quote examples from the text', () => {
+  const stats = { human: [0, 0.3, 0.8] as [number, number, number], ai: [0.2, 0.9, 1.6] as [number, number, number] }
+  const text = 'Furthermore, it rained. Consequently, we stayed in. Furthermore, it was cold.'
+  assert.equal(
+    describe('transitions', 2, stats, 'ai', text),
+    'It uses formal linking words such as “furthermore” and “consequently”.',
+  )
+  assert.equal(quoteList(['a', 'b', 'c', 'd']), '“a”, “b” and “c”')
+  assert.equal(quoteList([]), '')
 })
