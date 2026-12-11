@@ -63,6 +63,8 @@ export function renderResult(result: Analysis, text: string) {
 
   $('word-total').textContent = `${result.words.toLocaleString()} ${result.words === 1 ? 'word' : 'words'}`
   $('engine-note').hidden = result.engine !== 'enhanced'
+  const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  $('print-meta').textContent = `Analysed ${date} · ${$('word-total').textContent} · ${result.engine} model`
   renderPassages(result.segments, text)
   renderFactors(result.factors)
   renderMetrics(result.metrics)

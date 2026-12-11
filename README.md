@@ -11,6 +11,7 @@ An open-source detector for AI-generated English text that runs entirely in your
 - The signals that moved the score, on a scale from "toward human" to "toward AI"
 - Every linguistic measurement plotted against the typical human and AI ranges
 - Measured accuracy shown in the app, including where it does badly
+- A printable report of any result, which you can also save as a PDF
 - Dark mode by default, with a light mode that is remembered; desktop and mobile layouts
 
 ## How good is it?
@@ -40,7 +41,7 @@ The [hosted version](https://bloomy52.github.io/ai-text-scorer/) always uses the
 
 Use it in your browser at [bloomy52.github.io/ai-text-scorer](https://bloomy52.github.io/ai-text-scorer/), or [host it yourself](#run-it). It works offline after the first load.
 
-Paste your text and choose **Analyse** (or press Ctrl+Enter / Cmd+Enter). With an empty text box you can try a human or AI sample instead. On the result page, **Edit text** takes you back to your text and **Check new text** starts over.
+Paste your text and choose **Analyse** (or press Ctrl+Enter / Cmd+Enter). With an empty text box you can try a human or AI sample instead. On the result page, **Edit text** takes you back to your text and **Check new text** starts over. **Export PDF** opens your browser's print dialog, where you can print the report or save it as a PDF.
 
 
 ## Run it

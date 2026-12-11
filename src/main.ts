@@ -50,6 +50,18 @@ themeToggle.addEventListener('click', () => {
 })
 syncThemeToggle()
 
+// Printing always uses the light theme, then puts the saved one back.
+// Listening for the events also covers Cmd/Ctrl+P.
+let themeBeforePrint: string | undefined
+window.addEventListener('beforeprint', () => {
+  themeBeforePrint = document.documentElement.dataset.theme
+  document.documentElement.dataset.theme = 'light'
+})
+window.addEventListener('afterprint', () => {
+  document.documentElement.dataset.theme = themeBeforePrint
+})
+$('export').addEventListener('click', () => window.print())
+
 /** Switch between writing and result views. */
 function show(view: 'compose' | 'results') {
   $('compose').hidden = view !== 'compose'

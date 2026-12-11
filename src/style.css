@@ -131,7 +131,7 @@ button.link:disabled { opacity: 0.45; cursor: default; }
 .ms-head { grid-template-columns: 1fr auto; align-items: center; padding-bottom: 1.4rem; }
 .ms-head h2 { margin: 0; font-size: 1.35rem; font-weight: 650; letter-spacing: -0.01em; }
 .ms-head h2 .soft { font-weight: 450; }
-.actions { display: flex; gap: 0.7rem; justify-content: flex-end; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; justify-content: flex-end; }
 .text { max-width: 40em; padding: 0.6rem 0; font-size: 1.16rem; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .text mark { color: inherit; background: transparent; }
 .text mark.lean { background: linear-gradient(transparent 10%, color-mix(in srgb, var(--hl) calc(var(--p) * var(--hl-strength)), transparent) 10% 92%, transparent 92%); padding: 0 0.1em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -196,7 +196,7 @@ footer { padding: 0.5rem 0 2.5rem; color: var(--soft); font-size: 0.9rem; }
 footer p { margin: 0 0 0.3rem; }
 footer p:empty { display: none; }
 
-@media (max-width: 50rem) {
+@media screen and (max-width: 50rem) {
   .wrap { padding: 0 1.1rem; }
   .top { flex-direction: column; align-items: flex-start; gap: 0.4rem; }
   .top-right { width: 100%; justify-content: space-between; gap: 0.8rem; }
@@ -222,4 +222,58 @@ footer p:empty { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .marker { transition: left 0.4s ease; }
+}
+
+/* Printed report, kept short: verdict, text, score factors and limitations.
+   main.ts switches to the light theme before printing. Passages and sections use
+   block layout because browsers can clip grids that cross a page break. */
+.print-only { display: none; }
+
+@page { margin: 14mm; }
+
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  :root, [data-theme='light'] { font-size: 10px; --bg: #fff; --sheet: #fff; }
+  .print-only { display: block; }
+  .top, .actions, .about, footer, .evidence > section + section { display: none; }
+  .wrap { max-width: none; padding: 0; }
+
+  .print-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--rule); }
+  .print-head p { margin: 0; }
+
+  .hero { padding: 1.2rem 0 1rem; break-inside: avoid; }
+  #results .hero h1 { max-width: none; font-size: 2.6rem; line-height: 1.05; }
+  .hero-foot { gap: 2rem; margin-top: 0.8rem; align-items: start; }
+  .hero-lede { font-size: 1.05rem; }
+  .disclaimer { margin-top: 0.6rem; color: var(--ink); font-weight: 600; }
+  .marker { transition: none; }
+  /* On paper the meter takes the verdict's colour. */
+  .zone { opacity: 0.6; }
+  [data-verdict='likely-ai'] .meter { --marker: var(--pencil); }
+  [data-verdict='likely-human'] .meter { --marker: var(--human); }
+
+  .manuscript { margin: 0 0 1.4rem; padding: 0.8rem 0 0; border-width: 1px 0 0; }
+  .ms-head { padding: 0 0 0.4rem; break-after: avoid; }
+  .row { display: block; position: relative; padding: 0 11rem 0 0; }
+  .text { max-width: none; padding: 0.35rem 0; font-size: 1.05rem; line-height: 1.6; orphans: 3; widows: 3; }
+  .margin { position: absolute; top: 0; right: 0; width: 9.5rem; margin: 0.35rem 0; padding: 0 0 0 0.8rem; break-inside: avoid; }
+  .margin b { margin-bottom: 0.15rem; font-size: 1.5rem; }
+  /* A short passage must still be as tall as its note. */
+  .row { min-height: 5rem; }
+  .ms-foot { padding: 0.4rem 0 0; }
+
+  .evidence { display: block; padding: 0; }
+  .sec { font-size: 1.35rem; break-after: avoid; }
+  .lede { margin-bottom: 0.5rem; max-width: none; }
+  .lede, .scale-key { break-after: avoid; }
+  .factor { padding: 0.25rem 0; break-inside: avoid; }
+  .f-help, .f-values { display: inline; }
+  .f-help { margin-right: 0.5em; }
+  .f-values { color: var(--ink); }
+  .f-label { display: block; }
+
+  .print-limits { margin-top: 0.8rem; padding-top: 0.6rem; font-size: 0.93rem; border-top: 1px solid var(--rule); break-inside: avoid; }
+  .print-limits .sec { margin: 0; font-size: 1.1rem; }
+  .print-limits ul { margin: 0.2rem 0; padding-left: 1.1rem; }
+  .print-limits p { margin: 0; }
 }
