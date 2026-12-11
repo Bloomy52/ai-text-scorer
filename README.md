@@ -6,10 +6,13 @@ An open-source detector for AI-generated English text that runs entirely in your
 
 ## What you get
 
+It's written for people checking their own writing, especially students worried about being wrongly flagged. The result is presented as one model's reading of your text, never as a finding about who wrote it.
+
 - A verdict written as a sentence, such as "At 98, this reads like AI writing.", with a three-way call: likely AI, likely human, or inconclusive (no verdict below 50 words)
-- Your text with each passage highlighted by how strongly it leans AI, and its score and a short note in the margin
-- The signals that moved the score, on a scale from "toward human" to "toward AI"
-- Every linguistic measurement plotted against the typical human and AI ranges
+- For "likely AI" and inconclusive results, how many of 100 human-written texts in testing scored at least as high, drawn as dots
+- Your text with each passage highlighted by how strongly it leans AI, with its score and plain reasons in the margin, such as "The sentences are all about the same length."
+- A short note on what a detector score can and can't tell anyone
+- A detailed view, remembered between visits, with the signals that moved the score and every measurement plotted against the typical human and AI ranges
 - Measured accuracy shown in the app, including where it does badly
 - Dark mode by default, with a light mode that is remembered; desktop and mobile layouts
 
@@ -36,7 +39,7 @@ The [hosted version](https://bloomy52.github.io/ai-text-scorer/) always uses the
 | | Core (default) | Enhanced (opt-in) |
 |---|---|---|
 | Download | 899 KB (637 KB gzipped) | about 14 MB more |
-| 1,000 words (Chrome, Apple M5 Pro) | 9 ms | 510 ms |
+| 1,000 words (Chrome, Apple M5 Pro) | about 15 ms | 510 ms |
 
 ## Using the tool
 
