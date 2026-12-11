@@ -7,6 +7,9 @@ import { SAMPLE_AI, SAMPLE_HUMAN } from './samples.ts'
 const MAX_CHARS = 100_000
 // Set by the GitHub Pages build: no model choice, analysis waits for the enhanced model.
 const ENHANCED_ONLY = import.meta.env.VITE_ENHANCED_ONLY === 'true'
+// The PDF export is hidden by default so the result is never presented as a document
+// to keep or show as evidence. Its code stays; build with VITE_SHOW_EXPORT=true to bring it back.
+const SHOW_EXPORT = import.meta.env.VITE_SHOW_EXPORT === 'true'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const input = $<HTMLTextAreaElement>('text')
@@ -60,6 +63,37 @@ window.addEventListener('beforeprint', () => {
 window.addEventListener('afterprint', () => {
   document.documentElement.dataset.theme = themeBeforePrint
 })
+// Result detail: "simple" shows the verdict, the text and the closing note; "detailed"
+// adds the full breakdown. The choice is remembered.
+function setView(view: 'simple' | 'detailed', save = true) {
+  $('results').dataset.view = view
+  $('view-simple').setAttribute('aria-pressed', String(view === 'simple'))
+  $('view-detailed').setAttribute('aria-pressed', String(view === 'detailed'))
+  if (save) {
+    try {
+      if (view === 'detailed') localStorage.setItem('view', 'detailed')
+      else localStorage.removeItem('view')
+    } catch {}
+  }
+}
+let savedView: string | null = null
+try {
+  savedView = localStorage.getItem('view')
+} catch {}
+setView(savedView === 'detailed' ? 'detailed' : 'simple', false)
+$('view-simple').addEventListener('click', () => setView('simple'))
+$('view-detailed').addEventListener('click', () => setView('detailed'))
+
+// "How reliable is this?" in the closing note opens the reliability section.
+$('about-link').addEventListener('click', (e) => {
+  e.preventDefault()
+  const about = $<HTMLDetailsElement>('about')
+  about.open = true
+  about.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  about.querySelector('summary')?.focus({ preventScroll: true })
+})
+
+$('export').hidden = !SHOW_EXPORT
 $('export').addEventListener('click', () => window.print())
 
 /** Switch between writing and result views. */

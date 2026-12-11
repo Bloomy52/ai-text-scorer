@@ -114,3 +114,19 @@ test('format characters inside fence markers preserve both prose passages', asyn
     assert.ok(result.segments.every((s) => s.probability !== null))
   }
 })
+
+test('scored passages get plain, non-repeating reasons', async () => {
+  for (const sample of [SAMPLE_AI, SAMPLE_HUMAN]) {
+    const r = await analyze(sample, core)
+    for (const s of r.segments) {
+      if (s.probability === null) {
+        assert.deepEqual(s.reasons, [])
+        continue
+      }
+      assert.ok(s.reasons.length > 0, 'a scored passage should have at least one reason')
+      assert.equal(new Set(s.reasons.map((x) => x.text)).size, s.reasons.length)
+      for (const x of s.reasons) assert.match(x.text, /^[A-Z].*\.$/)
+      if (s.level === 'strong') assert.ok(s.reasons.some((x) => x.toward === 'ai'))
+    }
+  }
+})

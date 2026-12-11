@@ -6,12 +6,13 @@ An open-source detector for AI-generated English text that runs entirely in your
 
 ## What you get
 
+It's written for people checking their own writing, especially students worried about being wrongly flagged. The result is presented as one model's reading of your text, never as a finding about who wrote it.
+
 - A verdict written as a sentence, such as "At 98, this reads like AI writing.", with a three-way call: likely AI, likely human, or inconclusive (no verdict below 50 words)
-- Your text with each passage highlighted by how strongly it leans AI, and its score and a short note in the margin
-- The signals that moved the score, on a scale from "toward human" to "toward AI"
-- Every linguistic measurement plotted against the typical human and AI ranges
+- Your text with each passage highlighted by how strongly it leans AI, with its score and plain reasons in the margin, such as "The sentences are all about the same length."
+- A short note on what a detector score can and can't tell anyone
+- A detailed view, remembered between visits, with the signals that moved the score and every measurement plotted against the typical human and AI ranges
 - Measured accuracy shown in the app, including where it does badly
-- A printable report of any result, which you can also save as a PDF
 - Dark mode by default, with a light mode that is remembered; desktop and mobile layouts
 
 ## How good is it?
@@ -37,13 +38,15 @@ The [hosted version](https://bloomy52.github.io/ai-text-scorer/) always uses the
 | | Core (default) | Enhanced (opt-in) |
 |---|---|---|
 | Download | 899 KB (637 KB gzipped) | about 14 MB more |
-| 1,000 words (Chrome, Apple M5 Pro) | 9 ms | 510 ms |
+| 1,000 words (Chrome, Apple M5 Pro) | about 15 ms | 510 ms |
 
 ## Using the tool
 
 Use it in your browser at [bloomy52.github.io/ai-text-scorer](https://bloomy52.github.io/ai-text-scorer/), or [host it yourself](#run-it). It works offline after the first load.
 
-Paste your text and choose **Analyse** (or press Ctrl+Enter / Cmd+Enter). With an empty text box you can try a human or AI sample instead. On the result page, **Edit text** takes you back to your text and **Check new text** starts over. **Export PDF** opens your browser's print dialog, where you can print the report or save it as a PDF.
+Paste your text and choose **Analyse** (or press Ctrl+Enter / Cmd+Enter). With an empty text box you can try a human or AI sample instead. On the result page, **Edit text** takes you back to your text and **Check new text** starts over.
+
+There is deliberately no button to save or export the result: a detector score isn't evidence of who wrote something, and the page shouldn't look like a document to hand in as proof. The PDF export still exists in the code; build with `VITE_SHOW_EXPORT=true` to show its button.
 
 
 ## Run it

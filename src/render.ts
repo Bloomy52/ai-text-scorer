@@ -27,20 +27,25 @@ function headline(verdict: Verdict, score: number | null): (Node | string)[] {
   return ['At ', n, ', it could go either way.']
 }
 
-/** Plain sentence, bold caution, plain sentence. */
+/** Plain sentence, bold caution, plain sentence. The tool speaks as one model's reading, never as a finding. */
 function detail(verdict: Verdict, tooShort: boolean): [string, string, string] {
   if (tooShort) return [`Below ${MIN_WORDS} words there isn't enough evidence for a verdict. `, 'Add more text', ' for a reading you can rely on.']
+  const opening = "This is one model's reading of your text. "
   if (verdict === 'likely-ai') {
     return [
-      'Its patterns were common in AI writing and rare in human writing. ',
-      'A score is a statistical likeness, not proof of who wrote it.',
-      ' If you wrote this yourself, the notes below show which habits make it read that way.',
+      `${opening}It found patterns that were common in AI writing and rare in human writing. `,
+      "That's a likeness, not a finding about who wrote it.",
+      '',
     ]
   }
   if (verdict === 'likely-human') {
-    return ['No strong AI patterns found. ', "That doesn't rule out AI involvement.", ' The notes below show what pulled the score each way.']
+    return [`${opening}It found no strong AI patterns. `, "That can't prove who wrote it either, and it doesn't rule out AI help.", '']
   }
-  return ["The evidence doesn't support a call either way. ", 'Treat this as no verdict.', ' The notes below show what pulled the score each way.']
+  return [
+    `${opening}Some patterns lean toward AI writing and others toward human writing, and neither is strong enough for a call. `,
+    "That's common for human writing, and it isn't evidence of anything.",
+    '',
+  ]
 }
 
 export function renderResult(result: Analysis, text: string) {
@@ -65,7 +70,7 @@ export function renderResult(result: Analysis, text: string) {
   $('engine-note').hidden = result.engine !== 'enhanced'
   const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
   $('print-meta').textContent = `Analysed ${date} · ${$('word-total').textContent} · ${result.engine} model`
-  renderPassages(result.segments, text)
+  renderPassages(result.segments, text, result.engine)
   renderFactors(result.factors)
   renderMetrics(result.metrics)
   $('timing').textContent =
@@ -120,7 +125,23 @@ function marks(part: string, s: Segment): (Node | string)[] {
   })
 }
 
-function renderPassages(segments: Segment[], text: string) {
+/**
+ * The reasons beside a passage: for one that leans AI, up to two reasons
+ * toward AI and one pulling the other way; otherwise up to two toward human.
+ */
+function reasonLines(s: Segment, lean: boolean): HTMLElement[] {
+  const ai = s.reasons.filter((r) => r.toward === 'ai')
+  const human = s.reasons.filter((r) => r.toward === 'human')
+  if (!lean) return human.slice(0, 2).map((r) => el('span', { className: 'why', text: r.text }))
+  const lines = ai.slice(0, 2).map((r) => el('span', { className: 'why', text: r.text }))
+  if (human[0]) {
+    const t = human[0].text
+    lines.push(el('span', { className: 'why pull', text: `Pulling the other way: ${t[0].toLowerCase()}${t.slice(1)}` }))
+  }
+  return lines
+}
+
+function renderPassages(segments: Segment[], text: string, engine: Analysis['engine']) {
   const scored = segments.filter((s) => s.probability !== null)
   // With one passage the margin would only repeat the overall score.
   if (scored.length < 2) {
@@ -139,7 +160,8 @@ function renderPassages(segments: Segment[], text: string) {
       'p',
       { className: lean ? 'margin lean' : 'margin' },
       el('b', { text: s.probability === null ? '–' : String(Math.round(s.probability * 100)) }),
-      note(where[i], s),
+      el('span', { className: 'note', text: note(where[i], s) }),
+      ...reasonLines(s, lean),
     )
     return el('div', { className: 'row' }, body, margin)
   })
@@ -147,7 +169,8 @@ function renderPassages(segments: Segment[], text: string) {
   if (lead.trim()) rows[0]?.firstElementChild?.prepend(lead)
   $('passages').replaceChildren(...rows)
   $('passages-note').textContent =
-    'Deeper highlight means a passage leans harder toward AI. Passage scores are noticeably less reliable than the overall one.'
+    'Deeper highlight means a passage leans harder toward AI. Passage scores are noticeably less reliable than the overall one.' +
+    (engine === 'enhanced' ? " The reasons come from the core model's measurements; the enhanced score also uses a neural network." : '')
 }
 
 function renderFactors(factors: Factor[]) {

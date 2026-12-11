@@ -58,7 +58,7 @@
         </section>
 
         <!-- Result view -->
-        <section id="results" hidden aria-labelledby="verdict">
+        <section id="results" hidden aria-labelledby="verdict" data-view="simple">
           <div class="print-only print-head">
             <p class="brand">AI Text Scorer report</p>
             <p id="print-meta"></p>
@@ -78,7 +78,6 @@
                   <span class="marker" id="meter-marker"></span>
                 </div>
                 <div class="meter-labels" aria-hidden="true"><span>Reads human</span><span>Unclear</span><span>Reads AI</span></div>
-                <p class="disclaimer">Not proof of authorship. Don't use it as the sole basis for accusing, grading or penalising anyone.</p>
               </div>
             </div>
           </div>
@@ -87,6 +86,10 @@
             <div class="ms-head">
               <h2>Your text <span class="soft" id="word-total"></span></h2>
               <div class="actions">
+                <div class="view" role="group" aria-label="How much detail to show">
+                  <button type="button" id="view-simple" aria-pressed="true">Simple</button>
+                  <button type="button" id="view-detailed" aria-pressed="false">Detailed</button>
+                </div>
                 <button type="button" class="btn quiet" id="export">Export PDF</button>
                 <button type="button" class="btn quiet" id="edit">Edit text</button>
                 <button type="button" class="btn main" id="new-text">Check new text</button>
@@ -95,8 +98,21 @@
             <div id="passages"></div>
             <p class="ms-foot" id="passages-note"></p>
           </div>
+          <section class="after" aria-labelledby="after-title">
+            <h2 id="after-title">What a score can and can't tell anyone</h2>
+            <p>
+              The model only sees finished text. It compares rhythm and word choice with AI writing it has seen, and it has
+              no way of knowing how your work was made. Formal essays and writing in a second language score high more often.
+            </p>
+            <p>
+              If your work is ever questioned, what you made along the way speaks for you: your drafts, version history,
+              notes and the sources you read. A detector score, from this tool or any other, can't settle who wrote
+              something, and shouldn't be the only basis for accusing, grading or penalising anyone.
+              <a href="#about" id="about-link">How reliable is this?</a>
+            </p>
+          </section>
 
-          <div class="evidence">
+          <div class="evidence detail-only">
             <section aria-labelledby="factors-title">
               <h2 class="sec" id="factors-title">What moved the score</h2>
               <p class="lede">Patterns the model learned from data. None proves anything alone.</p>
@@ -131,7 +147,7 @@
           </div>
         </section>
 
-        <details class="about">
+        <details class="about" id="about">
           <summary>How reliable is this?</summary>
           <div id="reliability"><p class="soft">Loading measured accuracy…</p></div>
           <h3>Limitations you should know about</h3>

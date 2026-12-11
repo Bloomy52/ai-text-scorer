@@ -15,7 +15,7 @@
 | | Core (default) | Enhanced (opt-in) |
 |---|---|---|
 | Download | 842 KB uncompressed, 590 KB gzipped (whole site) | + about 14 MB compressed (model + ONNX runtime) |
-| 1,000 words, Chrome on Apple M5 Pro | **9 ms** | **510 ms** |
+| 1,000 words, Chrome on Apple M5 Pro | **about 15 ms** (9 ms before passage reasons) | **510 ms** |
 | AUC, held-out test | 0.968 | 0.986 |
 | AI caught at the shipped threshold | 62% | 74% |
 | Human text wrongly flagged | 0.8% | 0.4% |
@@ -79,6 +79,7 @@ Text is scored in blocks of about 90 words by whichever model is active (AUC on 
 
 Each factor is found by occlusion: the input is replaced with a neutral value and the change in score is measured. This explains the model, not the author. Correlated features share credit, so individual weights are approximate. In enhanced mode, explanations still describe the core model.
 
+Each scored passage also gets a few plain-language reasons (`src/engine/reasons.ts`). Only inputs that have wording are probed. A reason states which side of the neutral value a measurement sits on, for example "The sentences are all about the same length." It is dropped when that side disagrees with the direction the occlusion found, so the wording never contradicts the push. This adds about 5 ms per 1,000 words to core analysis.
 ## Privacy
 
 Inference runs in a Web Worker. The production HTML restricts the document’s connections to its own origin. A URL-based worker needs its own CSP response header for equivalent browser enforcement. The worker fetches model assets from the same origin and keeps submitted text local. There is no analytics, storage or cookie. An end-to-end run in Chrome recorded only same-origin GET requests with no bodies.
