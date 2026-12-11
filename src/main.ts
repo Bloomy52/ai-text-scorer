@@ -7,6 +7,9 @@ import { SAMPLE_AI, SAMPLE_HUMAN } from './samples.ts'
 const MAX_CHARS = 100_000
 // Set by the GitHub Pages build: no model choice, analysis waits for the enhanced model.
 const ENHANCED_ONLY = import.meta.env.VITE_ENHANCED_ONLY === 'true'
+// The PDF export is hidden by default so the result is never presented as a document
+// to keep or show as evidence. Its code stays; build with VITE_SHOW_EXPORT=true to bring it back.
+const SHOW_EXPORT = import.meta.env.VITE_SHOW_EXPORT === 'true'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const input = $<HTMLTextAreaElement>('text')
@@ -60,6 +63,7 @@ window.addEventListener('beforeprint', () => {
 window.addEventListener('afterprint', () => {
   document.documentElement.dataset.theme = themeBeforePrint
 })
+$('export').hidden = !SHOW_EXPORT
 $('export').addEventListener('click', () => window.print())
 
 /** Switch between writing and result views. */
