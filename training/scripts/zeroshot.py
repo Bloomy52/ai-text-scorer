@@ -41,7 +41,7 @@ def sample_class(indices):
             break
     return np.array(eligible, dtype=int)
 
-sample = {k: (sample_class(p), sample_class(n)) for k, (p, n) in sets.eval_sets().items()}
+sample = {k: (sample_class(p), sample_class(n)) for k, (p, n) in sets.report_sets().items()}
 rows = np.unique(np.concatenate([np.r_[p, n] for p, n in sample.values()]))
 
 perplexity = np.zeros(len(docs))

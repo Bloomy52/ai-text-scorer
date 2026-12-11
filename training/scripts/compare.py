@@ -16,7 +16,7 @@ from sklearn.model_selection import GroupKFold
 from sklearn.preprocessing import StandardScaler
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ART, Sets, fold, load_docs, load_features, metrics  # noqa: E402
+from common import ART, Sets, fold, load_docs, load_features, metrics, ood_dev_summary  # noqa: E402
 
 SCORES = ART / "scores"
 SCORES.mkdir(exist_ok=True)
@@ -37,11 +37,14 @@ results = {}
 
 def report(name, score, size_kb, note=""):
     np.save(SCORES / f"{name}.npy", score)
-    r = {k: metrics(score, p, n) for k, (p, n) in sets.eval_sets().items()}
-    results[name] = {"size_kb": size_kb, "note": note, "eval": r}
+    r = {k: metrics(score, p, n) for k, (p, n) in sets.report_sets().items()}
+    sel = ood_dev_summary(score, sets)
+    results[name] = {"size_kb": size_kb, "note": note, "eval": r, "ood_dev": sel}
     print(f"\n== {name}  ({size_kb} KB) {note}", flush=True)
     for k, m in r.items():
         print(f"   {k:24} auc={m['auc']:.4f}  tpr@1%={m['tpr@1%fpr']:.3f}  tpr@5%={m['tpr@5%fpr']:.3f}")
+    print(f"   OOD dev: mean auc={sel['mean_auc']:.4f} worst={sel['worst_auc']:.4f} "
+          f"mean tpr@1%={sel['mean_tpr@1%fpr']:.3f}")
     (ART / "compare.json").write_text(json.dumps(results, indent=1))
 
 

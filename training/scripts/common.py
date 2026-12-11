@@ -1,4 +1,5 @@
 """Shared loading and metrics for training and evaluation."""
+import hashlib
 import json
 from pathlib import Path
 
@@ -59,10 +60,34 @@ def fold(X, bits):
     return Y
 
 
+# Out-of-distribution sets are halved by group. The "dev" half may be used for
+# fitting (thresholds, calibration, model choice); only the "test" half is reported.
+OOD_SETS = ("unseen generators", "unseen generator, matched genre", "unseen domain", "adversarial attacks",
+            "HC3 (unseen source)", "TextSight 2026 models", "WAG 2026 raw AI", "WAG 2026 paraphrased",
+            "WAG 2026 humanized")
+
+
+def ood_half(group: str) -> str:
+    b = int.from_bytes(hashlib.blake2b(("ood|" + group).encode(), digest_size=8).digest(), "big") % 2
+    return "dev" if b == 0 else "test"
+
+
+def wilson(k, n, z=1.96):
+    """95% Wilson interval for a proportion k/n."""
+    if n == 0:
+        return (0.0, 1.0)
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    r = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return (float(max(0.0, c - r)), float(min(1.0, c + r)))
+
+
 class Sets:
     """Named evaluation sets as (positive indices, negative indices)."""
 
     def __init__(self, docs):
+        self.half = np.array([ood_half(d["group"]) for d in docs])
         self.label = np.array([d["label"] for d in docs])
         self.split = np.array([d["split"] for d in docs])
         self.source = np.array([d["source"] for d in docs])
@@ -95,6 +120,17 @@ class Sets:
         out["WAG 2026 humanized"] = (pick((s == "ext_wag") & (self.tag == "humanized")), wag_h)
         return out
 
+    def ood(self, half):
+        """The out-of-distribution sets restricted to one half ("dev" or "test")."""
+        keep = lambda r: r[self.half[r] == half]
+        return {k: (keep(p), keep(n)) for k, (p, n) in self.eval_sets().items() if k in OOD_SETS}
+
+    def report_sets(self):
+        """What gets reported: val and seen-source test in full, OOD sets on their test half."""
+        out = self.eval_sets()
+        out.update(self.ood("test"))
+        return out
+
 
 def metrics(score, pos, neg):
     y = np.r_[np.ones(len(pos)), np.zeros(len(neg))]
@@ -106,3 +142,11 @@ def metrics(score, pos, neg):
         "tpr@1%fpr": float(tpr[fpr <= 0.01].max()),
         "tpr@5%fpr": float(tpr[fpr <= 0.05].max()),
     }
+
+
+def ood_dev_summary(score, sets):
+    """Model-selection metrics on the OOD dev half: mean and worst AUC, mean TPR at 1% FPR."""
+    ms = [metrics(score, p, n) for p, n in sets.ood("dev").values()]
+    return {"mean_auc": float(np.mean([m["auc"] for m in ms])),
+            "worst_auc": float(np.min([m["auc"] for m in ms])),
+            "mean_tpr@1%fpr": float(np.mean([m["tpr@1%fpr"] for m in ms]))}

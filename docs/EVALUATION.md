@@ -6,58 +6,92 @@
 
 - **Splits are grouped** by source document or prompt, for train, validation and familiar-source test sets. The Arena unseen-generator split holds out model families and can share prompts with training.
 - **Leakage check:** 536 exact duplicates removed, and 616 evaluation documents dropped for sharing more than 25% of their sampled 8-word shingles with the training and reference-LM corpus. The check samples shingles whose hashes are divisible by three.
-- **All fitting** (model selection, calibration, thresholds) used the validation split only.
+- **Out-of-distribution sets are split in half by group.** Everything from *unseen generators* down is reported on its *test* half only. The *dev* half is used for fitting, as below; the in-distribution validation and test splits are not split.
+- **Fitting.** Model training, early stopping, probability calibration and the core/enhanced blend use the validation split. Verdict thresholds must meet their targets on validation data **and** on the pooled dev halves (each benchmark weighted equally). A leave-one-benchmark-out check below shows how well this carries over to a benchmark the thresholds never saw.
+- **Intervals.** False-positive rates are given with 95% Wilson intervals. Many external sets have only a few hundred human documents, so these intervals are wide.
 - **Never trained on:** Claude, Grok and Kimi models; the RAID *reviews* domain; HC3; TextSight; WasItAIGenerated; APT-Eval; Beemo.
 - One caveat on blindness: after the first training round, poor results on the two 2026 benchmarks prompted adding genre-matched training data (HAP-E). Nothing from those benchmarks was trained on, but they did inform that one data decision.
 
-**Verdicts are three-way.** *Caught* = AI text labelled “likely AI”. *FPR* = human text labelled “likely AI” (thresholds target 1% on validation). Accuracy, precision and recall are also given at a plain 0.5 cut-off, with balanced accuracy because class ratios differ between sets. Verdict rates use the browser’s English gate and cover documents with at least 50 normalized words.
+**Verdicts are three-way.** *Caught* = AI text labelled “likely AI”. *FPR* = human text labelled “likely AI” (thresholds target 1% on validation and on the OOD dev pool). Accuracy, precision and recall are also given at a plain 0.5 cut-off, with balanced accuracy because class ratios differ between sets. Verdict rates use the browser’s English gate and cover documents with at least 50 normalized words.
 
 ## Core model (default, <1 MB)
 
-| Evaluation set | AI / human | AUC | Bal. acc. | Precision | Recall | Caught | **FPR** | Inconclusive | ECE |
+| Evaluation set | AI / human | AUC | Bal. acc. | Precision | Recall | Caught | **FPR** (95% CI) | Inconclusive | ECE |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| test (seen sources) | 7459 / 7465 | 0.968 | 90.8% | 91.7% | 89.7% | 67.7% | **1.3%** | 17.4% | 0.008 |
-| unseen generators | 7987 / 7465 | 0.973 | 91.5% | 92.3% | 91.1% | 64.1% | **1.3%** | 20.5% | 0.014 |
-| unseen generator, matched genre | 807 / 1596 | 0.966 | 89.4% | 91.3% | 82.9% | 61.7% | **0.6%** | 11.7% | 0.059 |
-| unseen domain | 1697 / 902 | 0.935 | 86.1% | 91.8% | 86.8% | 63.6% | **2.7%** | 21.4% | 0.047 |
-| adversarial attacks | 694 / 221 | 0.934 | 85.9% | 95.7% | 83.6% | 51.4% | **0.5%** | 32.9% | 0.041 |
-| HC3 (unseen source) | 999 / 819 | 0.938 | 85.4% | 85.2% | 89.8% | 64.6% | **4.8%** | 23.8% | 0.046 |
-| TextSight 2026 models | 56 / 338 | 0.874 | 77.1% | 55.6% | 62.5% | 41.1% | **0.9%** | 11.4% | 0.136 |
-| WAG 2026 raw AI | 705 / 379 | 0.767 | 70.5% | 86.0% | 58.6% | 40.7% | **7.1%** | 17.6% | 0.160 |
-| WAG 2026 paraphrased | 46 / 379 | 0.743 | 65.1% | 24.7% | 47.8% | 39.1% | **7.1%** | 14.1% | 0.211 |
-| WAG 2026 humanized | 418 / 379 | 0.663 | 61.4% | 71.6% | 40.4% | 24.6% | **7.1%** | 15.7% | 0.245 |
+| test (seen sources) | 7459 / 7465 | 0.968 | 90.8% | 91.7% | 89.7% | 61.8% | **0.8% (0.6–1.0)** | 29.1% | 0.008 |
+| unseen generators | 4033 / 3807 | 0.973 | 91.6% | 92.6% | 90.9% | 58.5% | **0.7% (0.4–1.0)** | 30.9% | 0.015 |
+| unseen generator, matched genre | 395 / 779 | 0.972 | 89.8% | 91.4% | 83.5% | 50.6% | **0.3% (0.1–0.9)** | 25.3% | 0.057 |
+| unseen domain | 818 / 448 | 0.941 | 86.8% | 91.8% | 87.9% | 58.2% | **0.7% (0.2–2.0)** | 37.1% | 0.043 |
+| adversarial attacks | 339 / 102 | 0.934 | 83.4% | 94.8% | 81.4% | 45.7% | **0.0% (0.0–3.6)** | 45.4% | 0.075 |
+| HC3 (unseen source) | 513 / 414 | 0.940 | 85.4% | 85.4% | 89.9% | 58.3% | **2.2% (1.1–4.1)** | 38.3% | 0.046 |
+| TextSight 2026 models | 31 / 188 | 0.899 | 79.3% | 64.5% | 64.5% | 29.0% | **0.5% (0.1–3.0)** | 35.2% | 0.134 |
+| WAG 2026 raw AI | 360 / 197 | 0.779 | 71.0% | 86.8% | 58.3% | 31.1% | **1.5% (0.5–4.4)** | 45.6% | 0.166 |
+| WAG 2026 paraphrased | 25 / 197 | 0.754 | 65.9% | 27.3% | 48.0% | 20.0% | **1.5% (0.5–4.4)** | 46.8% | 0.213 |
+| WAG 2026 humanized | 225 / 197 | 0.677 | 61.9% | 73.8% | 40.0% | 14.2% | **1.5% (0.5–4.4)** | 49.5% | 0.239 |
 
 ## Enhanced model (core + ELECTRA-small, opt-in)
 
-| Evaluation set | AI / human | AUC | Bal. acc. | Precision | Recall | Caught | **FPR** | Inconclusive | ECE |
+| Evaluation set | AI / human | AUC | Bal. acc. | Precision | Recall | Caught | **FPR** (95% CI) | Inconclusive | ECE |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| test (seen sources) | 7459 / 7465 | 0.986 | 94.1% | 94.6% | 93.4% | 80.1% | **0.9%** | 9.7% | 0.008 |
-| unseen generators | 7987 / 7465 | 0.986 | 94.2% | 95.0% | 93.7% | 75.3% | **0.9%** | 12.5% | 0.009 |
-| unseen generator, matched genre | 807 / 1596 | 0.989 | 95.3% | 96.5% | 92.2% | 80.4% | **0.3%** | 5.4% | 0.041 |
-| unseen domain | 1697 / 902 | 0.960 | 87.0% | 89.9% | 93.6% | 81.7% | **6.5%** | 12.8% | 0.091 |
-| adversarial attacks | 694 / 221 | 0.953 | 86.2% | 96.1% | 82.7% | 64.1% | **3.6%** | 24.0% | 0.050 |
-| HC3 (unseen source) | 999 / 819 | 0.995 | 93.9% | 91.3% | 99.4% | 96.3% | **3.2%** | 6.5% | 0.074 |
-| TextSight 2026 models | 56 / 338 | 0.933 | 81.3% | 67.9% | 67.9% | 57.1% | **1.8%** | 5.6% | 0.115 |
-| WAG 2026 raw AI | 705 / 379 | 0.791 | 70.4% | 90.4% | 50.9% | 41.1% | **6.3%** | 8.9% | 0.219 |
-| WAG 2026 paraphrased | 46 / 379 | 0.838 | 73.2% | 40.6% | 56.5% | 45.7% | **6.3%** | 5.4% | 0.186 |
-| WAG 2026 humanized | 418 / 379 | 0.712 | 62.0% | 78.9% | 34.0% | 27.0% | **6.3%** | 6.4% | 0.291 |
+| test (seen sources) | 7459 / 7465 | 0.986 | 94.1% | 94.6% | 93.4% | 74.3% | **0.4% (0.3–0.6)** | 17.1% | 0.008 |
+| unseen generators | 4033 / 3807 | 0.986 | 94.0% | 94.8% | 93.4% | 69.0% | **0.4% (0.2–0.6)** | 19.7% | 0.010 |
+| unseen generator, matched genre | 395 / 779 | 0.991 | 96.1% | 96.6% | 93.9% | 66.6% | **0.1% (0.0–0.7)** | 13.7% | 0.035 |
+| unseen domain | 818 / 448 | 0.966 | 88.2% | 90.3% | 95.0% | 76.0% | **2.9% (1.7–4.9)** | 26.9% | 0.087 |
+| adversarial attacks | 339 / 102 | 0.961 | 86.7% | 96.6% | 83.2% | 56.9% | **0.0% (0.0–3.6)** | 36.3% | 0.072 |
+| HC3 (unseen source) | 513 / 414 | 0.997 | 94.4% | 92.1% | 99.4% | 89.9% | **0.2% (0.0–1.4)** | 15.7% | 0.068 |
+| TextSight 2026 models | 31 / 188 | 0.939 | 79.3% | 64.5% | 64.5% | 38.7% | **0.5% (0.1–3.0)** | 21.5% | 0.134 |
+| WAG 2026 raw AI | 360 / 197 | 0.795 | 70.5% | 90.2% | 51.1% | 28.9% | **1.0% (0.3–3.6)** | 32.5% | 0.212 |
+| WAG 2026 paraphrased | 25 / 197 | 0.838 | 70.9% | 39.4% | 52.0% | 24.0% | **1.0% (0.3–3.6)** | 27.9% | 0.214 |
+| WAG 2026 humanized | 225 / 197 | 0.723 | 62.5% | 79.8% | 35.1% | 14.2% | **1.0% (0.3–3.6)** | 33.2% | 0.285 |
 
 Precision depends on the share of AI text in the set; sets with few AI documents (paraphrased, TextSight) show low precision for that reason.
 
 ## False positives by kind of human writer
 
-External human text only. Groups with fewer than 30 documents are omitted.
+External human text, test halves only. Groups with fewer than 20 documents are omitted.
 
-| Group | n | Core FPR | Enhanced FPR |
+| Group | n | Core FPR (95% CI) | Enhanced FPR (95% CI) |
 |---|--:|--:|--:|
-| human/docs | 47 | 19.1% | 17.0% |
-| human/essay | 78 | 6.4% | 7.7% |
-| human/jabarian | 59 | 0.0% | 0.0% |
-| human/learner | 88 | 8.0% | 4.5% |
-| human/speech | 79 | 2.5% | 1.3% |
-| literature_publicdomain | 303 | 0.7% | 0.7% |
-| pmc_ccby_nonanglophone | 183 | 1.6% | 1.1% |
-| wikipedia_pre2022 | 155 | 0.0% | 2.6% |
+| human/docs | 21 | 0.0% (0.0–15.5) | 4.8% (0.8–22.7) |
+| human/essay | 43 | 0.0% (0.0–8.2) | 0.0% (0.0–8.2) |
+| human/jabarian | 37 | 0.0% (0.0–9.4) | 0.0% (0.0–9.4) |
+| human/learner | 43 | 0.0% (0.0–8.2) | 0.0% (0.0–8.2) |
+| human/speech | 40 | 5.0% (1.4–16.5) | 0.0% (0.0–8.8) |
+| literature_publicdomain | 168 | 1.2% (0.3–4.2) | 1.2% (0.3–4.2) |
+| pmc_ccby_nonanglophone | 104 | 1.0% (0.2–5.2) | 1.0% (0.2–5.2) |
+| wikipedia_pre2022 | 84 | 0.0% (0.0–4.4) | 0.0% (0.0–4.4) |
+
+## Do the thresholds carry over to an unseen benchmark?
+
+For each out-of-distribution benchmark, the thresholds were refitted with that benchmark left out of the dev pool, then measured on its test half. *Validation only* is how thresholds were set before the dev pool existed.
+
+**Core**, caught / FPR:
+
+| Evaluation set | Validation only | Left out of dev pool | Shipped |
+|---|--:|--:|--:|
+| unseen generators | 63.7% / 1.2% | 58.5% / 0.7% | 58.5% / 0.7% |
+| unseen generator, matched genre | 61.3% / 0.6% | 50.6% / 0.3% | 50.6% / 0.3% |
+| unseen domain | 63.2% / 2.9% | 56.5% / 0.7% | 58.2% / 0.7% |
+| adversarial attacks | 49.9% / 0.0% | 43.4% / 0.0% | 45.7% / 0.0% |
+| HC3 (unseen source) | 65.1% / 5.3% | 56.3% / 2.2% | 58.3% / 2.2% |
+| TextSight 2026 models | 45.2% / 0.5% | 25.8% / 0.5% | 29.0% / 0.5% |
+| WAG 2026 raw AI | 40.6% / 6.1% | 32.5% / 2.0% | 31.1% / 1.5% |
+| WAG 2026 paraphrased | 40.0% / 6.1% | 24.0% / 2.0% | 20.0% / 1.5% |
+| WAG 2026 humanized | 24.0% / 6.1% | 16.0% / 2.0% | 14.2% / 1.5% |
+
+**Enhanced**, caught / FPR:
+
+| Evaluation set | Validation only | Left out of dev pool | Shipped |
+|---|--:|--:|--:|
+| unseen generators | 75.3% / 0.9% | 69.0% / 0.4% | 69.0% / 0.4% |
+| unseen generator, matched genre | 82.0% / 0.5% | 66.6% / 0.1% | 66.6% / 0.1% |
+| unseen domain | 82.5% / 7.1% | 76.9% / 2.9% | 76.0% / 2.9% |
+| adversarial attacks | 64.3% / 3.9% | 52.5% / 0.0% | 56.9% / 0.0% |
+| HC3 (unseen source) | 96.5% / 3.1% | 84.4% / 0.2% | 89.9% / 0.2% |
+| TextSight 2026 models | 58.1% / 1.6% | 38.7% / 0.5% | 38.7% / 0.5% |
+| WAG 2026 raw AI | 42.8% / 6.1% | 34.2% / 2.0% | 28.9% / 1.0% |
+| WAG 2026 paraphrased | 40.0% / 6.1% | 32.0% / 2.0% | 24.0% / 1.0% |
+| WAG 2026 humanized | 28.4% / 6.1% | 17.3% / 2.0% | 14.2% / 1.0% |
 
 ## Edited and mixed-authorship text
 
@@ -65,52 +99,52 @@ There is no single correct label for these. The table shows how verdicts are dis
 
 | Text | n | Likely AI | Inconclusive | Likely human |
 |---|--:|--:|--:|--:|
-| Human original | 272 | 1.8% | 7.4% | 90.8% |
-| Human, AI-polished: extremely minor | 189 | 9.0% | 21.7% | 69.3% |
-| Human, AI-polished: minor | 210 | 9.0% | 19.0% | 71.9% |
-| Human, AI-polished: slight major | 236 | 24.2% | 26.7% | 49.2% |
-| Human, AI-polished: major | 210 | 29.5% | 32.9% | 37.6% |
-| Human, AI-polished: ≤10% of text | 511 | 6.3% | 15.1% | 78.7% |
-| Human, AI-polished: 20–35% | 420 | 8.6% | 25.0% | 66.4% |
-| Human, AI-polished: 50–75% | 423 | 12.8% | 27.4% | 59.8% |
-| Beemo: human-written answer | 475 | 20.2% | 35.8% | 44.0% |
-| Beemo: raw AI answer | 574 | 63.9% | 23.0% | 13.1% |
-| Beemo: AI answer edited by a human | 513 | 46.0% | 30.6% | 23.4% |
-| Beemo: AI answer edited by GPT-4o | 526 | 46.4% | 39.9% | 13.7% |
-| Beemo: AI answer edited by Llama 3.1 | 575 | 45.0% | 39.1% | 15.8% |
+| Human original | 272 | 1.5% | 29.8% | 68.8% |
+| Human, AI-polished: extremely minor | 189 | 6.9% | 50.3% | 42.9% |
+| Human, AI-polished: minor | 210 | 7.1% | 49.5% | 43.3% |
+| Human, AI-polished: slight major | 236 | 22.0% | 54.2% | 23.7% |
+| Human, AI-polished: major | 210 | 28.6% | 51.9% | 19.5% |
+| Human, AI-polished: ≤10% of text | 511 | 5.7% | 35.4% | 58.9% |
+| Human, AI-polished: 20–35% | 420 | 7.4% | 50.7% | 41.9% |
+| Human, AI-polished: 50–75% | 423 | 11.1% | 49.6% | 39.2% |
+| Beemo: human-written answer | 475 | 14.1% | 59.4% | 26.5% |
+| Beemo: raw AI answer | 574 | 55.9% | 37.5% | 6.6% |
+| Beemo: AI answer edited by a human | 513 | 36.5% | 49.9% | 13.6% |
+| Beemo: AI answer edited by GPT-4o | 526 | 39.7% | 51.3% | 8.9% |
+| Beemo: AI answer edited by Llama 3.1 | 575 | 39.7% | 48.5% | 11.8% |
 
 ## Effect of length (held-out test set, core)
 
 | Words | n | AUC | Caught | FPR |
 |---|--:|--:|--:|--:|
-| 50-100 | 3897 | 0.934 | 47.1% | 0.7% |
-| 100-200 | 5967 | 0.965 | 68.5% | 1.5% |
-| 200-400 | 3986 | 0.986 | 81.5% | 1.6% |
-| 400- | 1074 | 0.996 | 90.0% | 1.2% |
+| 50-100 | 3897 | 0.934 | 39.3% | 0.2% |
+| 100-200 | 5967 | 0.965 | 66.4% | 1.3% |
+| 200-400 | 3986 | 0.986 | 72.2% | 0.6% |
+| 400- | 1074 | 0.996 | 82.2% | 0.2% |
 
 ## Passage-level analysis
 
-These figures are for the core model. With the enhanced model, on the same 3295 passages: AUC 0.989, with a strong highlight on 84.2% of AI passages and 0.4% of human passages.
+These figures are for the core model.
 
-Mixed documents were built by joining a human passage and an AI continuation of the same topic. Across 3295 passages (about 90 words each): **AUC 0.963**. At the strong-highlight threshold, 61.7% of AI passages and 0.8% of human passages received a strong highlight. The evaluation excludes passages with strictly more than 20% and less than 80% AI overlap. The browser can still score eligible passages across authorship boundaries. A long sentence can form its own passage if it meets the word-count rules. These figures come from a parallel corpus resembling part of the training data and are likely optimistic.
+Mixed documents were built by joining a human passage and an AI continuation of the same topic. Across 3295 passages (about 90 words each): **AUC 0.963**. At the strong-highlight threshold, 55.0% of AI passages and 0.4% of human passages received a strong highlight. The evaluation excludes passages with strictly more than 20% and less than 80% AI overlap. The browser can still score eligible passages across authorship boundaries. A long sentence can form its own passage if it meets the word-count rules. These figures come from a parallel corpus resembling part of the training data and are likely optimistic.
 
 ## Detection by unseen generator (core)
 
 | Model (never trained on) | n | Caught |
 |---|--:|--:|
-| claude-3-5-sonnet-20241022 | 705 | 51.8% |
-| claude-3-7-sonnet-20250219 | 785 | 54.0% |
-| claude-3-7-sonnet-20250219-thinking-32k | 674 | 54.5% |
-| claude-opus-4-20250514-thinking-16k | 617 | 58.0% |
-| claude-sonnet-4-20250514-thinking-32k | 562 | 58.2% |
-| kimi-k2-0711-preview | 213 | 59.2% |
-| claude-opus-4-20250514 | 1083 | 59.8% |
-| claude-3-5-haiku-20241022 | 708 | 59.9% |
-| claude-sonnet-4-20250514 | 840 | 62.9% |
-| grok-4-0709 | 149 | 81.9% |
-| grok-3-preview-02-24 | 679 | 82.3% |
-| grok-3-mini-high | 297 | 87.9% |
-| grok-3-mini-beta | 675 | 90.2% |
+| claude-3-7-sonnet-20250219-thinking-32k | 339 | 46.0% |
+| claude-3-5-sonnet-20241022 | 354 | 46.9% |
+| claude-sonnet-4-20250514-thinking-32k | 288 | 47.9% |
+| claude-3-7-sonnet-20250219 | 392 | 49.0% |
+| claude-opus-4-20250514 | 518 | 53.1% |
+| kimi-k2-0711-preview | 109 | 53.2% |
+| claude-opus-4-20250514-thinking-16k | 330 | 54.2% |
+| claude-3-5-haiku-20241022 | 397 | 54.7% |
+| claude-sonnet-4-20250514 | 402 | 56.5% |
+| grok-4-0709 | 74 | 74.3% |
+| grok-3-preview-02-24 | 355 | 79.2% |
+| grok-3-mini-high | 145 | 80.7% |
+| grok-3-mini-beta | 330 | 90.6% |
 
 ## Calibration (core, held-out test set)
 
@@ -133,22 +167,24 @@ Calibration degrades badly on the external 2026 benchmarks (ECE above 0.1): ther
 
 ## Candidate comparison (AUC)
 
-| Candidate | Size | Val | Unseen gen. | Unseen gen. (genre) | Unseen domain | Attacks | HC3 | TextSight | WAG raw | WAG humanized |
-|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| stylometry_linear | 2 KB | 0.840 | 0.888 | 0.876 | 0.853 | 0.824 | 0.814 | 0.878 | 0.803 | 0.663 |
-| stylometry_gbdt | 317 KB | 0.946 | 0.943 | 0.954 | 0.915 | 0.917 | 0.900 | 0.861 | 0.729 | 0.584 |
-| compression | 512 KB | 0.724 | 0.842 | 0.815 | 0.722 | 0.683 | 0.704 | 0.699 | 0.703 | 0.606 |
-| ngram_naive_bayes | 256 KB | 0.745 | 0.920 | 0.873 | 0.750 | 0.659 | 0.733 | 0.876 | 0.837 | 0.707 |
-| ngram_linear_2e18 | 256 KB | 0.930 | 0.970 | 0.944 | 0.895 | 0.900 | 0.881 | 0.770 | 0.777 | 0.689 |
-| ngram_linear_2e16 | 64 KB | 0.920 | 0.965 | 0.937 | 0.874 | 0.894 | 0.868 | 0.765 | 0.766 | 0.682 |
-| ngram_linear_2e20 | 1024 KB | 0.932 | 0.971 | 0.946 | 0.901 | 0.898 | 0.885 | 0.775 | 0.772 | 0.684 |
-| hybrid_gbdt | 409 KB | 0.967 | 0.974 | 0.962 | 0.933 | 0.938 | 0.935 | 0.876 | 0.740 | 0.626 |
-| hybrid_linear | 258 KB | 0.941 | 0.966 | 0.947 | 0.908 | 0.910 | 0.922 | 0.843 | 0.780 | 0.696 |
-| bert-tiny | 4.5 MB int8 | 0.953 | 0.977 | 0.961 | 0.889 | 0.920 | 0.914 | 0.857 | 0.737 | 0.624 |
-| electra-small | ~14 MB int8 | 0.977 | 0.976 | 0.988 | 0.957 | 0.928 | 0.998 | 0.926 | 0.784 | 0.720 |
-| charcnn | ~0.3 MB int8 | 0.915 | 0.992 | 0.948 | 0.804 | 0.888 | 0.807 | 0.790 | 0.570 | 0.504 |
-| distilGPT-2 perplexity (zero-shot, sampled) | ~80 MB int8 (est.) | 0.678 | 0.466 | 0.527 | 0.824 | 0.700 | 0.986 | 0.783 | 0.452 | 0.534 |
-| distilGPT-2 fast_detectgpt (zero-shot, sampled) | ~80 MB int8 (est.) | 0.681 | 0.492 | 0.562 | 0.815 | 0.740 | 0.983 | 0.476 | 0.472 | 0.623 |
+*OOD dev TPR* is the mean share of AI text caught at a 1% false-positive rate across the OOD dev halves: the selection metric that matches how verdicts are used. A candidate with higher AUC can still rank lower on it.
+
+| Candidate | Size | OOD dev TPR | Val | Unseen gen. | Unseen gen. (genre) | Unseen domain | Attacks | HC3 | TextSight | WAG raw | WAG humanized |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| stylometry_linear | 2 KB | 14.8% | 0.840 | 0.890 | 0.872 | 0.856 | 0.842 | 0.796 | 0.860 | 0.784 | 0.674 |
+| stylometry_gbdt | 317 KB | 29.6% | 0.946 | 0.945 | 0.954 | 0.927 | 0.918 | 0.903 | 0.849 | 0.729 | 0.605 |
+| compression | 512 KB | 9.0% | 0.724 | 0.842 | 0.818 | 0.722 | 0.692 | 0.703 | 0.675 | 0.713 | 0.624 |
+| ngram_naive_bayes | 256 KB | 20.8% | 0.745 | 0.924 | 0.882 | 0.747 | 0.663 | 0.719 | 0.865 | 0.828 | 0.733 |
+| ngram_linear_2e18 | 256 KB | 34.2% | 0.930 | 0.970 | 0.954 | 0.897 | 0.899 | 0.886 | 0.799 | 0.799 | 0.706 |
+| ngram_linear_2e16 | 64 KB | 30.0% | 0.920 | 0.966 | 0.946 | 0.876 | 0.887 | 0.875 | 0.792 | 0.786 | 0.705 |
+| ngram_linear_2e20 | 1024 KB | 35.8% | 0.932 | 0.972 | 0.953 | 0.904 | 0.897 | 0.890 | 0.790 | 0.793 | 0.701 |
+| hybrid_gbdt | 409 KB | 47.1% | 0.967 | 0.974 | 0.969 | 0.942 | 0.937 | 0.938 | 0.904 | 0.749 | 0.640 |
+| hybrid_linear | 258 KB | 36.8% | 0.941 | 0.966 | 0.954 | 0.912 | 0.910 | 0.923 | 0.854 | 0.795 | 0.715 |
+| bert-tiny | 4.5 MB int8 | 40.2% | 0.953 | 0.979 | 0.960 | 0.894 | 0.923 | 0.910 | 0.888 | 0.737 | 0.619 |
+| electra-small | ~14 MB int8 | 58.2% | 0.977 | 0.976 | 0.990 | 0.962 | 0.938 | 0.998 | 0.926 | 0.786 | 0.728 |
+| charcnn | ~0.3 MB int8 | 26.1% | 0.915 | 0.992 | 0.949 | 0.788 | 0.887 | 0.795 | 0.807 | 0.579 | 0.519 |
+| distilGPT-2 perplexity (zero-shot, sampled) | ~80 MB int8 (est.) | – | 0.678 | 0.457 | 0.557 | 0.818 | 0.732 | 0.990 | 0.800 | 0.474 | 0.563 |
+| distilGPT-2 fast_detectgpt (zero-shot, sampled) | ~80 MB int8 (est.) | – | 0.681 | 0.478 | 0.627 | 0.814 | 0.756 | 0.985 | 0.469 | 0.504 | 0.639 |
 
 The classical `hybrid_gbdt` row uses float weights; the shipped core model (int8) is reported in the first table. Neural rows are the unquantised models on their own.
 
@@ -156,8 +192,10 @@ The classical `hybrid_gbdt` row uses float weights; the shipped core model (int8
 
 Round 1 had no parallel human/AI data: modern AI text was mostly chat answers, human text mostly web pages and essays.
 
+Both columns use the full benchmark sets (round 1 predates the dev/test split).
+
 | Candidate | unseen domain | HC3 (unseen source) | TextSight 2026 models | WAG 2026 raw AI | WAG 2026 humanized |
 |---|--:|--:|--:|--:|--:|
 | stylometry_gbdt | 0.90 → 0.92 | 0.90 → 0.90 | 0.88 → 0.86 | 0.66 → 0.73 | 0.50 → 0.58 |
 | ngram_linear_2e18 | 0.89 → 0.90 | 0.88 → 0.88 | 0.61 → 0.77 | 0.70 → 0.78 | 0.61 → 0.69 |
-| hybrid_gbdt | 0.93 → 0.93 | 0.94 → 0.93 | 0.78 → 0.88 | 0.66 → 0.74 | 0.52 → 0.63 |
+| hybrid_gbdt | 0.93 → 0.93 | 0.94 → 0.94 | 0.78 → 0.88 | 0.66 → 0.74 | 0.52 → 0.62 |
