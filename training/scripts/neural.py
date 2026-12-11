@@ -19,7 +19,7 @@ import torch
 from torch import nn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ART, Sets, load_docs, metrics  # noqa: E402
+from common import ART, Sets, load_docs, metrics, ood_dev_summary  # noqa: E402
 
 PRETRAINED = {
     # name: (hugging face id, licence, learning rate)
@@ -175,7 +175,8 @@ else:
     model.save_pretrained(out)
     tok.save_pretrained(out)
 
-res = {k: metrics(score, p, n) for k, (p, n) in sets.eval_sets().items()}
-(out / "eval.json").write_text(json.dumps({"params": n_params, "train_seconds": time.time() - t, "eval": res}, indent=1))
+res = {k: metrics(score, p, n) for k, (p, n) in sets.report_sets().items()}
+(out / "eval.json").write_text(json.dumps({"params": n_params, "train_seconds": time.time() - t, "eval": res,
+                                             "ood_dev": ood_dev_summary(score, sets)}, indent=1))
 for k, m in res.items():
     print(f"   {k:24} auc={m['auc']:.4f}  tpr@1%={m['tpr@1%fpr']:.3f}  tpr@5%={m['tpr@5%fpr']:.3f}")

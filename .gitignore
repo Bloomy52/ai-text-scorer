@@ -349,7 +349,12 @@ cython_debug/
 
 
 # Training data and intermediates (reproducible with training/run.sh)
-training/.venv/
-training/data/
-training/artifacts/
+training/.venv
+training/data
+training/artifacts
+# Generated benchmark text: provider terms and size; regenerate with training/scripts/generate.py
+training/fresh/
 __pycache__/
+
+# Local Claude Code configuration
+.claude/

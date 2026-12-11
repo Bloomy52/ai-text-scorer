@@ -17,8 +17,8 @@
 | Download | 842 KB uncompressed, 590 KB gzipped (whole site) | + about 14 MB compressed (model + ONNX runtime) |
 | 1,000 words, Chrome on Apple M5 Pro | **9 ms** | **510 ms** |
 | AUC, held-out test | 0.968 | 0.986 |
-| AI caught at the shipped threshold | 68% | 80% |
-| Human text wrongly flagged | 1.3% | 0.9% |
+| AI caught at the shipped threshold | 62% | 74% |
+| Human text wrongly flagged | 0.8% | 0.4% |
 
 Full accuracy results, including the much weaker numbers on 2026 external benchmarks, are in [EVALUATION.md](EVALUATION.md).
 
@@ -53,7 +53,7 @@ Semantic repetition is covered by cheap proxies (content-word overlap between se
 
 **Compact LMs for zero-shot detection do not work any more.** distilGPT-2 perplexity is excellent on 2022-era ChatGPT (AUC 0.99) and a coin flip on 2026 models (0.45). Modern output is not especially predictable to a small old model. Larger LMs might do better but cannot be shipped to a browser.
 
-**Small download by default, accuracy on request.** Insisting on under 1 MB for everything would have given up real quality: The enhanced model raises unseen-domain AUC from 0.935 to 0.960 and catches 18 more AI texts per 100 in that set. The false-positive rate also rises from 2.7% to 6.5%. Making everyone download 14 MB would break the fast, light default. So both exist when self-hosting. The GitHub Pages build (`VITE_ENHANCED_ONLY=true`) always uses enhanced, trading the light download for accuracy.
+**Small download by default, accuracy on request.** Insisting on under 1 MB for everything would have given up real quality: The enhanced model raises unseen-domain AUC from 0.941 to 0.966 and catches 18 more AI texts per 100 in that set. Its false-positive rate there is also higher: 2.9% against 0.7%. Making everyone download 14 MB would break the fast, light default. So both exist when self-hosting. The GitHub Pages build (`VITE_ENHANCED_ONLY=true`) always uses enhanced, trading the light download for accuracy.
 
 **ELECTRA-small over BERT-tiny.** BERT-tiny is 3× smaller and over 10× faster, and would have met the 100 ms target in enhanced mode too. But it barely improved on the core model out of distribution, which makes it a poor reason to download anything. ELECTRA's gain is large, so enhanced mode accepts ~0.5 s per 1,000 words. The 100 ms target is met by the default engine.
 
@@ -66,8 +66,9 @@ Semantic repetition is covered by cheap proxies (content-word overlap between se
 ## Verdicts and uncertainty
 
 - Raw scores are mapped to probabilities by a logistic calibration that depends on text length, fitted on validation data with a 50/50 prior.
-- **Likely AI** requires clearing a per-length threshold set so 1% of human validation texts exceed it.
-- **Likely human** requires falling below a threshold that only 10% of AI validation texts reach (capped at 0.5).
+- Thresholds are set per length bucket so that both targets below hold on validation data **and** on the dev half of every outside benchmark (each benchmark weighted equally). The other half of each benchmark is used only for reporting. Wrongly flagging a person is the costlier mistake, so the tool accepts catching less AI text and answering "inconclusive" more often.
+- **Likely AI** requires clearing a threshold that at most 1% of human texts exceed.
+- **Likely human** requires falling below a threshold that at most 10% of AI texts reach (capped at 0.5).
 - Everything between, anything under 50 words, and non-English text is **inconclusive**.
 
 ## Passage analysis

@@ -84,9 +84,9 @@ for k, (i, ids) in enumerate(zip(rows, encoded)):
         print(f"  scored {k}/{len(rows)}", flush=True)
 np.save(ART / "scores" / f"{name}-int8.npy", score)
 
-res = {k: metrics(score, p, n) for k, (p, n) in sets.eval_sets().items()}
+res = {k: metrics(score, p, n) for k, (p, n) in sets.report_sets().items()}
 (ART / "neural" / f"{name}-int8.eval.json").write_text(json.dumps(
-    {"bytes": (out / "model.onnx").stat().st_size, "eval": res}, indent=1))
+    {"bytes": (out / "model.onnx").stat().st_size, "eval": res, "ood_dev": ood_dev_summary(score, sets)}, indent=1))
 for k, m in res.items():
     print(f"   {k:32} auc={m['auc']:.4f}  tpr@1%={m['tpr@1%fpr']:.3f}")
 

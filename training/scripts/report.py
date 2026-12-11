@@ -5,7 +5,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ART, ROOT  # noqa: E402
+import numpy as np  # noqa: E402
+
+from common import ART, ROOT, Sets, load_docs, metrics  # noqa: E402
 
 DOCS = ROOT.parent / "docs"
 (DOCS / "results").mkdir(parents=True, exist_ok=True)
@@ -21,6 +23,7 @@ for name in ("bert-tiny", "electra-small", "charcnn"):
         neural[name] = json.loads(p.read_text())
 
 pct = lambda x: f"{100 * x:.1f}%"
+ci = lambda m: f"{pct(m['false_positives'])} ({100 * m['false_positives_ci'][0]:.1f}–{100 * m['false_positives_ci'][1]:.1f})"
 out = []
 w = out.append
 
@@ -39,30 +42,45 @@ w("## Protocol\n")
 w("- **Splits are grouped** by source document or prompt, for train, validation and familiar-source test sets. The Arena unseen-generator split holds out model families and can share prompts with training.")
 w(f"- **Leakage check:** {corpus['exact_duplicates_removed']} exact duplicates removed, and "
   f"{sum(corpus['overlap_removed'].values())} evaluation documents dropped for sharing more than 25% of their sampled 8-word shingles with the training and reference-LM corpus. The check samples shingles whose hashes are divisible by three.")
-w("- **All fitting** (model selection, calibration, thresholds) used the validation split only.")
+w("- **Out-of-distribution sets are split in half by group.** Everything from *unseen generators* down is reported on its *test* half only. "
+  "The *dev* half is used for fitting, as below; the in-distribution validation and test splits are not split.")
+w("- **Fitting.** Model training, early stopping, probability calibration and the core/enhanced blend use the validation split. "
+  "Verdict thresholds must meet their targets on validation data **and** on the pooled dev halves (each benchmark weighted equally). "
+  "A leave-one-benchmark-out check below shows how well this carries over to a benchmark the thresholds never saw.")
+w("- **Intervals.** False-positive rates are given with 95% Wilson intervals. Many external sets have only a few hundred human documents, so these intervals are wide.")
 w("- **Never trained on:** Claude, Grok and Kimi models; the RAID *reviews* domain; HC3; TextSight; WasItAIGenerated; APT-Eval; Beemo.")
 w("- One caveat on blindness: after the first training round, poor results on the two 2026 benchmarks prompted adding "
   "genre-matched training data (HAP-E). Nothing from those benchmarks was trained on, but they did inform that one data decision.\n")
 w("**Verdicts are three-way.** *Caught* = AI text labelled “likely AI”. *FPR* = human text labelled “likely AI” "
-  "(thresholds target 1% on validation). Accuracy, precision and recall are also given at a plain 0.5 cut-off, "
+  "(thresholds target 1% on validation and on the OOD dev pool). Accuracy, precision and recall are also given at a plain 0.5 cut-off, "
   "with balanced accuracy because class ratios differ between sets. Verdict rates use the browser’s English gate and cover documents with at least 50 normalized words.\n")
 
 for engine, title in (("core", "Core model (default, <1 MB)"), ("enhanced", "Enhanced model (core + ELECTRA-small, opt-in)")):
     ev = R["engines"][engine]["eval"]
     w(f"## {title}\n")
-    table(["Evaluation set", "AI / human", "AUC", "Bal. acc.", "Precision", "Recall", "Caught", "**FPR**", "Inconclusive", "ECE"],
+    table(["Evaluation set", "AI / human", "AUC", "Bal. acc.", "Precision", "Recall", "Caught", "**FPR** (95% CI)", "Inconclusive", "ECE"],
           [[k, f"{m['n_ai']} / {m['n_human']}", f"{m['auc']:.3f}", pct(m["accuracy@0.5"]), pct(m["precision@0.5"]),
-            pct(m["recall@0.5"]), pct(m["detected"]), f"**{pct(m['false_positives'])}**", pct(m["inconclusive"]), f"{m['ece']:.3f}"]
+            pct(m["recall@0.5"]), pct(m["detected"]), f"**{ci(m)}**", pct(m["inconclusive"]), f"{m['ece']:.3f}"]
            for k, m in ev.items() if k != "val"])
 
 core = R["engines"]["core"]
 enh = R["engines"]["enhanced"]
 w("Precision depends on the share of AI text in the set; sets with few AI documents (paraphrased, TextSight) show low precision for that reason.\n")
 w("## False positives by kind of human writer\n")
-w("External human text only. Groups with fewer than 30 documents are omitted.\n")
-table(["Group", "n", "Core FPR", "Enhanced FPR"],
-      [[k, v["n"], pct(v["false_positives"]), pct(enh["human_groups"][k]["false_positives"])]
-       for k, v in core["human_groups"].items()])
+w("External human text, test halves only. Groups with fewer than 20 documents are omitted.\n")
+table(["Group", "n", "Core FPR (95% CI)", "Enhanced FPR (95% CI)"],
+      [[k, v["n"], ci(v), ci(enh["human_groups"][k])]
+       for k, v in core["human_groups"].items() if v["n"] >= 20])
+
+w("## Do the thresholds carry over to an unseen benchmark?\n")
+w("For each out-of-distribution benchmark, the thresholds were refitted with that benchmark left out of the dev pool, "
+  "then measured on its test half. *Validation only* is how thresholds were set before the dev pool existed.\n")
+for engine in ("core", "enhanced"):
+    loo = R["engines"][engine]["leave_one_out"]
+    f = lambda r: f"{pct(r['detected'])} / {pct(r['false_positives'])}"
+    w(f"**{engine.capitalize()}**, caught / FPR:\n")
+    table(["Evaluation set", "Validation only", "Left out of dev pool", "Shipped"],
+          [[k, f(r["val_only"]), f(r["left_out_pool"]), f(r["shipped"])] for k, r in loo.items()])
 
 w("## Edited and mixed-authorship text\n")
 w("There is no single correct label for these. The table shows how verdicts are distributed (core model).\n")
@@ -98,23 +116,59 @@ w("Calibration degrades badly on the external 2026 benchmarks (ECE above 0.1): t
 SETS = ["val", "unseen generators", "unseen generator, matched genre", "unseen domain", "adversarial attacks",
         "HC3 (unseen source)", "TextSight 2026 models", "WAG 2026 raw AI", "WAG 2026 humanized"]
 SHORT = ["Val", "Unseen gen.", "Unseen gen. (genre)", "Unseen domain", "Attacks", "HC3", "TextSight", "WAG raw", "WAG humanized"]
+docs = load_docs()
+sets = Sets(docs)
+report_sets = sets.report_sets()
+
+
+def rescore(name):
+    """Metrics from saved per-document scores, if they match the current corpus."""
+    p = ART / "scores" / f"{name}.npy"
+    if not p.exists():
+        return None
+    s = np.load(p)
+    if len(s) != len(docs):
+        return None
+    ood = [metrics(s, *pn) for pn in sets.ood("dev").values()]
+    return ({k: metrics(s, *report_sets[k]) for k in SETS},
+            {"mean_tpr@1%fpr": float(np.mean([m["tpr@1%fpr"] for m in ood]))})
+
+
 w("## Candidate comparison (AUC)\n")
-rows = [[name, f"{r['size_kb']} KB"] + [f"{r['eval'][s]['auc']:.3f}" for s in SETS] for name, r in compare.items()]
-for name, r in neural.items():
-    size = {"bert-tiny": "4.5 MB int8", "electra-small": "~14 MB int8", "charcnn": "~0.3 MB int8"}[name]
-    rows.append([name, size] + [f"{r['eval'][s]['auc']:.3f}" for s in SETS])
+w("*OOD dev TPR* is the mean share of AI text caught at a 1% false-positive rate across the OOD dev halves: "
+  "the selection metric that matches how verdicts are used. A candidate with higher AUC can still rank lower on it.\n")
+sel = lambda d: f"{100 * d['mean_tpr@1%fpr']:.1f}%" if d else "–"
+rows = [[name, f"{r['size_kb']} KB", sel(r.get("ood_dev"))] + [f"{r['eval'][s]['auc']:.3f}" for s in SETS]
+        for name, r in compare.items()]
+stale = False
+for name, size in (("bert-tiny", "4.5 MB int8"), ("electra-small", "~14 MB int8"), ("charcnn", "~0.3 MB int8")):
+    fresh = rescore(name)
+    if fresh:
+        ev, od = fresh
+        rows.append([name, size, sel(od)] + [f"{ev[s]['auc']:.3f}" for s in SETS])
+    elif name in neural:
+        stale = True
+        rows.append([f"{name} †", size, "–"] + [f"{neural[name]['eval'][s]['auc']:.3f}" for s in SETS])
 zs = json.loads((ART / "zeroshot.json").read_text())
 for name, ev in zs["eval"].items():
-    rows.append([f"distilGPT-2 {name} (zero-shot, sampled)", "~80 MB int8 (est.)"] + [f"{ev[s]['auc']:.3f}" for s in SETS])
-table(["Candidate", "Size"] + SHORT, rows)
+    rows.append([f"distilGPT-2 {name} (zero-shot, sampled)", "~80 MB int8 (est.)", "–"] + [f"{ev[s]['auc']:.3f}" for s in SETS])
+table(["Candidate", "Size", "OOD dev TPR"] + SHORT, rows)
+if stale:
+    w("† Scored on an earlier corpus build and on full (not halved) benchmark sets; retrain to refresh.\n")
 w("The classical `hybrid_gbdt` row uses float weights; the shipped core model (int8) is reported in the first table. "
   "Neural rows are the unquantised models on their own.\n")
 
 w("## What genre-matched data changed (AUC, before → after)\n")
 w("Round 1 had no parallel human/AI data: modern AI text was mostly chat answers, human text mostly web pages and essays.\n")
 common_sets = ["unseen domain", "HC3 (unseen source)", "TextSight 2026 models", "WAG 2026 raw AI", "WAG 2026 humanized"]
+w("Both columns use the full benchmark sets (round 1 predates the dev/test split).\n")
+full_sets = sets.eval_sets()
+full = {}
+for n in ("stylometry_gbdt", "ngram_linear_2e18", "hybrid_gbdt"):
+    s = np.load(ART / "scores" / f"{n}.npy")
+    full[n] = {k: metrics(s, *full_sets[k])["auc"] for k in common_sets}
 table(["Candidate"] + common_sets,
-      [[n] + [f"{round1[n]['eval'][s]['auc']:.2f} → {compare[n]['eval'][s]['auc']:.2f}" for s in common_sets]
+      [[n] + [f"{round1[n]['eval'][s]['auc']:.2f} → {full[n][s]:.2f}" for s in common_sets]
        for n in ("stylometry_gbdt", "ngram_linear_2e18", "hybrid_gbdt")])
 
 (DOCS / "EVALUATION.md").write_text("\n".join(out), encoding="utf-8")

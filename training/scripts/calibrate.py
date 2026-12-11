@@ -7,6 +7,7 @@ report.json} and artifacts/results.json.
 """
 import gzip
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ART, ROOT, Sets, load_docs, metrics  # noqa: E402
+from common import ART, ROOT, Sets, load_docs, metrics, wilson  # noqa: E402
 
 NEURAL = sys.argv[1] if len(sys.argv) > 1 else "electra-small"
 OUT = ROOT.parent / "public" / "model"
@@ -23,6 +24,7 @@ MIN_WORDS = 50
 BUCKETS = [(100, 0), (250, 100), (10**9, 250)]  # (maxWords, lower bound)
 TARGET_FPR = 0.01      # human text labelled "likely AI"
 TARGET_MISS = 0.10     # AI text labelled "likely human"
+MIN_DEV = 100          # fewest OOD dev documents per class and length bucket
 
 docs = load_docs()
 sets = Sets(docs)
@@ -35,19 +37,75 @@ english = np.array([r.get("english", False) for r in rows])
 core = np.array([r.get("score", np.nan) for r in rows])
 neural = np.load(ART / "scores" / f"{NEURAL}-int8.npy")
 
-val = sets.where("val")
-val = val[(words[val] >= MIN_WORDS) & english[val]]
+usable = lambda r: r[(words[r] >= MIN_WORDS) & english[r]]
+val = usable(sets.where("val"))
 # Weight classes equally: reported probabilities assume a 50/50 prior.
-weight = np.where(y[val] == 1, 0.5 / y[val].mean(), 0.5 / (1 - y[val].mean()))
+val_w = np.where(y[val] == 1, 0.5 / y[val].mean(), 0.5 / (1 - y[val].mean()))
+
+# OOD dev pool: the dev half of every out-of-distribution set. Seen-source test
+# documents (the human side of "unseen generators") stay out so that the
+# seen-source test report is untouched. Each (split, label) gets equal weight
+# within its class, so large sets do not drown small ones.
+# OOD_FIT=0 sets thresholds on validation data alone, as before.
+USE_OOD = os.environ.get("OOD_FIT", "1") != "0"
+
+
+def dev_pool(exclude=()):
+    rows = np.unique(np.concatenate([np.r_[p, n] for p, n in sets.ood("dev").values()]))
+    rows = usable(rows[~np.isin(sets.split[rows], ["test", *exclude])])
+    w = np.zeros(len(rows))
+    for c in (0, 1):
+        keys = sorted(set(sets.split[rows][y[rows] == c]))
+        for k in keys:
+            m = (y[rows] == c) & (sets.split[rows] == k)
+            w[m] = 0.5 / len(keys) / m.sum()
+    return rows, w
+
+
+dev, dev_w = dev_pool()
+print(f"calibration on {len(val)} validation docs"
+      + (f"; thresholds also checked on {len(dev)} OOD dev docs" if USE_OOD else ""))
 
 
 def logistic(X, rows_y):
-    m = LogisticRegression(C=1e4, max_iter=5000).fit(X, rows_y, sample_weight=weight)
+    # Calibration stays on validation data: fitting it on the OOD pool as well
+    # improved OOD calibration error a little but tripled it in distribution.
+    m = LogisticRegression(C=1e4, max_iter=5000).fit(X, rows_y, sample_weight=val_w)
     return m.coef_[0], float(m.intercept_[0])
+
+
+def wquantile(values, weights, q):
+    order = np.argsort(values)
+    v, cw = values[order], np.cumsum(weights[order])
+    return float(v[np.searchsorted(cw, q * cw[-1])])
 
 
 def length_term(n):
     return np.log(np.clip(n, 40, 800) / 200)
+
+
+def thresholds(prob, pool, pool_w, quiet=False):
+    """Per-length verdict boundaries that meet both targets on validation data
+    and, when it has enough documents, on the OOD dev pool."""
+    buckets = []
+    for max_words, low in BUCKETS:
+        m = val[(words[val] <= max_words) & (words[val] > low)]
+        human, ai = prob[m][y[m] == 0], prob[m][y[m] == 1]
+        t_ai = max(0.5, float(np.quantile(human, 1 - TARGET_FPR)))
+        t_human = min(0.5, float(np.quantile(ai, TARGET_MISS)))
+        if pool is not None:
+            b = (words[pool] <= max_words) & (words[pool] > low)
+            for c in (0, 1):
+                r = b & (y[pool] == c)
+                if r.sum() < MIN_DEV:
+                    if not quiet:
+                        print(f"  bucket <= {max_words}: only {r.sum()} OOD dev docs of class {c}; validation only")
+                elif c == 0:
+                    t_ai = max(t_ai, wquantile(prob[pool][r], pool_w[r], 1 - TARGET_FPR))
+                else:
+                    t_human = min(t_human, wquantile(prob[pool][r], pool_w[r], TARGET_MISS))
+        buckets.append({"maxWords": max_words, "human": round(t_human, 4), "ai": round(t_ai, 4)})
+    return buckets
 
 
 def fit_calibration(score):
@@ -56,14 +114,7 @@ def fit_calibration(score):
     coef, intercept = logistic(X[val], y[val])
     k = [intercept, *map(float, coef)]
     prob = 1 / (1 + np.exp(-(k[0] + X @ np.array(k[1:]))))
-    buckets = []
-    for max_words, low in BUCKETS:
-        m = val[(words[val] <= max_words) & (words[val] > low)]
-        human, ai = prob[m][y[m] == 0], prob[m][y[m] == 1]
-        t_ai = max(0.5, float(np.quantile(human, 1 - TARGET_FPR)))
-        t_human = min(0.5, float(np.quantile(ai, TARGET_MISS)))
-        buckets.append({"maxWords": max_words, "human": round(t_human, 4), "ai": round(t_ai, 4)})
-    return {"k": k, "buckets": buckets}, prob
+    return {"k": k, "buckets": thresholds(prob, dev, dev_w) if USE_OOD else thresholds(prob, None, None)}, prob
 
 
 def verdicts(cal, prob):
@@ -128,7 +179,7 @@ def ece(prob, rows, bins=10):
 def evaluate(score, prob, cal):
     v = verdicts(cal, prob)
     out = {}
-    for key, (pos, neg) in sets.eval_sets().items():
+    for key, (pos, neg) in sets.report_sets().items():
         pos, neg = pos[words[pos] >= MIN_WORDS], neg[words[neg] >= MIN_WORDS]
         m = metrics(score, pos, neg)
         both = np.r_[pos, neg]
@@ -142,7 +193,9 @@ def evaluate(score, prob, cal):
             "recall@0.5": float((prob[pos] >= .5).mean()),
             "fpr@0.5": float((prob[neg] >= .5).mean()),
             "detected": float(tp / len(pos)),
+            "detected_ci": wilson(tp, len(pos)),
             "false_positives": float(fp / len(neg)),
+            "false_positives_ci": wilson(fp, len(neg)),
             "ai_called_human": float((v[pos] == -1).mean()),
             "inconclusive": float((v[both] == 0).mean()),
             "precision_of_ai_verdict": float(tp / max(tp + fp, 1)),
@@ -184,12 +237,15 @@ def breakdowns(prob, cal):
         if len(rows):
             out["edited"][label] = share(v, rows)
     # False positives for specific kinds of human writer.
-    human_ext = (y == 0) & np.isin(s, ["ext_textsight", "ext_wag"])
+    # Breakdowns over OOD sets use only the test half (the dev half was fitted on).
+    human_ext = (y == 0) & np.isin(s, ["ext_textsight", "ext_wag"]) & (sets.half == "test")
     for dom in sorted(set(sets.domain[human_ext])):
         rows = np.flatnonzero(human_ext & (sets.domain == dom))
         rows = rows[words[rows] >= MIN_WORDS]
-        if len(rows) >= 30:
-            out["human_groups"][dom] = {"n": int(len(rows)), "false_positives": float((v[rows] == 1).mean())}
+        if len(rows) >= 20:
+            k = int((v[rows] == 1).sum())
+            out["human_groups"][dom] = {"n": int(len(rows)), "false_positives": k / len(rows),
+                                        "false_positives_ci": wilson(k, len(rows))}
     test = np.flatnonzero(s == "test")
     for lo, hi in [(50, 100), (100, 200), (200, 400), (400, 10**6)]:
         r = test[(words[test] >= lo) & (words[test] < hi)]
@@ -197,7 +253,7 @@ def breakdowns(prob, cal):
         out["length"][f"{lo}-{hi if hi < 10**6 else ''}"] = {
             "n": int(len(r)), "auc": float(roc_auc_score(y[r], prob[r])),
             "detected": float((v[pos] == 1).mean()), "false_positives": float((v[neg] == 1).mean())}
-    unseen = np.flatnonzero((s == "unseen_gen") & (words >= MIN_WORDS))
+    unseen = np.flatnonzero((s == "unseen_gen") & (words >= MIN_WORDS) & (sets.half == "test"))
     for g in sorted(set(sets.generator[unseen])):
         r = unseen[sets.generator[unseen] == g]
         out["generators"][g] = {"n": int(len(r)), "detected": float((v[r] == 1).mean())}
@@ -228,7 +284,26 @@ for engine, score, prob, cal in (("core", core_score, core_prob, core_cal),
     for section in ("edited", "human_groups", "length"):
         print(f"  -- {section}")
         for k, r in results["engines"][engine][section].items():
-            print("    ", k, {a: round(b, 3) for a, b in r.items()})
+            print("    ", k, {a: round(b, 3) for a, b in r.items() if not isinstance(b, tuple)})
+
+    # How much the OOD threshold check generalises: for each OOD benchmark, refit
+    # the thresholds with that benchmark left out of the dev pool, and compare
+    # with thresholds from validation data alone.
+    rate = lambda c, rows, cls: float((verdicts(c, prob)[rows[words[rows] >= MIN_WORDS]] == cls).mean())
+    base = {**cal, "buckets": thresholds(prob, None, None)}
+    loo = {}
+    for key, (pos, neg) in sets.ood("test").items():
+        held = sorted(set(sets.split[np.r_[pos, neg]]) - {"test"})
+        c = {**cal, "buckets": thresholds(prob, *dev_pool(held), quiet=True)}
+        loo[key] = {"left_out": held,
+                    "val_only": {"detected": rate(base, pos, 1), "false_positives": rate(base, neg, 1)},
+                    "left_out_pool": {"detected": rate(c, pos, 1), "false_positives": rate(c, neg, 1)},
+                    "shipped": {"detected": rate(cal, pos, 1), "false_positives": rate(cal, neg, 1)}}
+    results["engines"][engine]["leave_one_out"] = loo
+    print("  -- leave one benchmark out (caught / FPR): val-only | without it | shipped")
+    for key, r in loo.items():
+        f = lambda x: f"{x['detected']:.3f}/{x['false_positives']:.3f}"
+        print(f"     {key:32} {f(r['val_only'])} | {f(r['left_out_pool'])} | {f(r['shipped'])}")
 
 # Passage-level localisation inside mixed documents (core model only).
 mixed = json.loads((ART / "scores" / "passages.json").read_text())

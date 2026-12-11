@@ -16,17 +16,19 @@ An open-source detector for AI-generated English text that runs entirely in your
 
 ## How good is it?
 
-Share of AI text confidently identified, and share of human text wrongly flagged:
+The tool is tuned to avoid wrongly flagging people first, and to catch AI text second. Its "likely AI" bar must keep false alarms near 1% not only on familiar data but also on outside benchmarks, so it often answers "inconclusive" instead of guessing.
+
+Share of AI text confidently identified, and share of human text wrongly flagged (95% range in brackets):
 
 | Tested on | Core: caught / false alarms | Enhanced: caught / false alarms |
 |---|--:|--:|
-| Held-out documents from familiar sources | 68% / 1.3% | 80% / 0.9% |
-| AI models never seen in training | 64% / 1.3% | 75% / 0.9% |
-| A writing domain never seen | 64% / 2.7% | 82% / 6.5% |
-| External 2026 benchmark | 41% / **7.1%** | 41% / **6.3%** |
-| Same benchmark, "humanizer" tools applied | 25% | 27% |
+| Held-out documents from familiar sources | 62% / 0.8% (0.6–1.0) | 74% / 0.4% (0.3–0.6) |
+| AI models never seen in training | 59% / 0.7% (0.4–1.0) | 69% / 0.4% (0.2–0.6) |
+| A writing domain never seen | 58% / 0.7% (0.2–2.0) | 76% / **2.9%** (1.7–4.9) |
+| External 2026 benchmark | 31% / 1.5% (0.5–4.4) | 29% / 1.0% (0.3–3.6) |
+| Same benchmark, "humanizer" tools applied | 14% | 14% |
 
-Against the newest models in unfamiliar genres it misses most AI text. It also flagged about **17–19% of human-written technical documentation** as AI in a small sample. Details: [docs/EVALUATION.md](docs/EVALUATION.md).
+Outside benchmarks are split in half: one half helped set the thresholds, and only the other half is reported here. Against the newest models, and especially humanized text, it misses most AI text. False alarms on outside data are measured on a few hundred human documents at most, so treat them as rough. For human-written technical documentation the sample is only 21 documents: none were flagged by core and 1 by enhanced, but rates up to about 15–23% cannot be ruled out. Details: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## Size and speed
 

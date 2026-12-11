@@ -111,7 +111,7 @@ for j, name in enumerate(names):
     "features": names,
     "stats": stats,
 }))
-for k, (p, n) in sets.eval_sets().items():
+for k, (p, n) in sets.report_sets().items():
     m = metrics(core, p, n)
     print(f"   {k:32} auc={m['auc']:.4f}  tpr@1%={m['tpr@1%fpr']:.3f}")
 print({f: (OUT / f).stat().st_size for f in ("ngram.bin", "trees.bin", "core.json", "reflm.bin")})
