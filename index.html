@@ -72,24 +72,12 @@
                 <ul class="caveats" id="caveats"></ul>
               </div>
               <div>
-                <!-- How often human writing scores this high. Shown for "likely AI" and inconclusive results. -->
-                <div class="odds" id="odds" hidden>
-                  <p class="odds-title" id="odds-title"></p>
-                  <div class="dots" id="odds-dots" role="img"></div>
-                  <div class="odds-key" id="odds-key" aria-hidden="true">
-                    <span><i class="k-hit"></i>Scored at least this high</span>
-                    <span id="odds-key-maybe"><i class="k-maybe"></i>Depends on the kind of writing</span>
-                  </div>
+                <div class="meter" id="meter" role="img">
+                  <span class="zone z-human"></span>
+                  <span class="zone z-ai"></span>
+                  <span class="marker" id="meter-marker"></span>
                 </div>
-                <!-- The score ruler: always in the detailed view, and in the simple view when there is no dot strip. -->
-                <div class="ruler" id="ruler">
-                  <div class="meter" id="meter" role="img">
-                    <span class="zone z-human"></span>
-                    <span class="zone z-ai"></span>
-                    <span class="marker" id="meter-marker"></span>
-                  </div>
-                  <div class="meter-labels" aria-hidden="true"><span>Reads human</span><span>Unclear</span><span>Reads AI</span></div>
-                </div>
+                <div class="meter-labels" aria-hidden="true"><span>Reads human</span><span>Unclear</span><span>Reads AI</span></div>
               </div>
             </div>
           </div>

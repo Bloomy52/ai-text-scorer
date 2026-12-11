@@ -21,9 +21,6 @@
   --marker: var(--hl);
   --focus: var(--hl);
   --btn-text: #151b27;
-  /* Dot strip: texts that scored at least this high, and the rest. */
-  --dot-hit: var(--hl);
-  --dot-rest: color-mix(in srgb, var(--human) 45%, transparent);
   color-scheme: dark;
 }
 [data-theme='light'] {
@@ -41,9 +38,6 @@
   /* Yellow fails contrast on light paper; this blue reaches about 5:1 on page and sheet. */
   --focus: #2f5fd0;
   --btn-text: #fbfbf8;
-  /* Yellow dots vanish on light paper; ink against pale blue keeps the two apart. */
-  --dot-hit: var(--ink);
-  --dot-rest: color-mix(in srgb, var(--human) 30%, transparent);
   color-scheme: light;
 }
 
@@ -89,20 +83,6 @@ a:hover { text-decoration-color: currentColor; }
 .caveats { margin: 1rem 0 0; padding-left: 1.1rem; color: var(--soft); max-width: 46ch; }
 .caveats:empty { display: none; }
 .caveats li + li { margin-top: 0.3rem; }
-
-/* Dot strip: 100 human-written texts, the ones that scored at least this high picked out */
-.odds-title { margin: 0 0 0.9rem; max-width: 31rem; font-size: 1.05rem; font-weight: 600; line-height: 1.4; text-wrap: balance; }
-.dots { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 0.45rem 0.38rem; max-width: 31rem; }
-.dots i { width: 100%; max-width: 0.85rem; aspect-ratio: 1; border-radius: 50%; background: var(--dot-rest); }
-.dots i.hit { background: var(--dot-hit); }
-.dots i.maybe { background: transparent; box-shadow: inset 0 0 0 2px var(--dot-hit); }
-.odds-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; margin-top: 0.9rem; color: var(--soft); font-size: 0.86rem; }
-.odds-key i { display: inline-block; width: 0.65rem; height: 0.65rem; margin-right: 0.45rem; border-radius: 50%; vertical-align: -0.05rem; }
-.k-hit { background: var(--dot-hit); }
-.k-maybe { box-shadow: inset 0 0 0 2px var(--dot-hit); }
-.odds:not([hidden]) + .ruler { margin-top: 2rem; }
-/* The dot strip is taller than the ruler, so the verdict text lines up with its top instead. */
-.hero-foot:has(.odds:not([hidden])) { align-items: start; }
 
 /* Ruler meter: faint zones, prominent marker */
 .meter { position: relative; height: 1.7rem; border-bottom: 1px solid var(--ink);

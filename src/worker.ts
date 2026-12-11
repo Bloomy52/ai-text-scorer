@@ -7,7 +7,6 @@ import { analyze, type Enhanced } from './engine/analyze.ts'
 import { CoreModel } from './engine/model.ts'
 import type { EnhancedConfig } from './engine/neural.ts'
 import { parseVocab } from './engine/wordpiece.ts'
-import { type HumanRates, humanShare } from './odds.ts'
 import type { FromWorker, Report, ToWorker } from './protocol.ts'
 
 const post = (m: FromWorker) => postMessage(m)
@@ -22,7 +21,6 @@ async function get(url: string): Promise<Response> {
 let core: CoreModel
 let enhanced: Enhanced | null = null
 let enhancedConfig: EnhancedConfig | null = null
-let rates: HumanRates | null = null
 
 async function init() {
   const [config, ngram, trees, reflm, report] = await Promise.all([
@@ -37,10 +35,6 @@ async function init() {
   await analyze('The quick brown fox jumps over the lazy dog. '.repeat(30), core)
   enhancedConfig = await get(modelUrl('enhanced/config.json'))
     .then((r) => r.json())
-    .catch(() => null)
-  // Optional: without it the result page simply leaves out the human-rate strip.
-  rates = await get(modelUrl('human_rates.json'))
-    .then((r) => r.json() as Promise<HumanRates>)
     .catch(() => null)
   post({ type: 'ready', report, enhancedBytes: enhancedConfig?.transferBytes ?? null })
 }
@@ -99,8 +93,7 @@ addEventListener('message', async ({ data }: MessageEvent<ToWorker>) => {
     if (data.type === 'load-enhanced') await loadEnhanced()
     else {
       const result = await analyze(data.text, core, data.enhanced && enhanced ? enhanced : undefined)
-      const share = humanShare(rates, result.engine, result.words, result.probability * 100)
-      post({ type: 'result', id: data.id, result, humanShare: share })
+      post({ type: 'result', id: data.id, result })
     }
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e)

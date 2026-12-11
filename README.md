@@ -9,7 +9,6 @@ An open-source detector for AI-generated English text that runs entirely in your
 It's written for people checking their own writing, especially students worried about being wrongly flagged. The result is presented as one model's reading of your text, never as a finding about who wrote it.
 
 - A verdict written as a sentence, such as "At 98, this reads like AI writing.", with a three-way call: likely AI, likely human, or inconclusive (no verdict below 50 words)
-- For "likely AI" and inconclusive results, how many of 100 human-written texts in testing scored at least as high, drawn as dots
 - Your text with each passage highlighted by how strongly it leans AI, with its score and plain reasons in the margin, such as "The sentences are all about the same length."
 - A short note on what a detector score can and can't tell anyone
 - A detailed view, remembered between visits, with the signals that moved the score and every measurement plotted against the typical human and AI ranges

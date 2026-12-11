@@ -64,7 +64,7 @@ window.addEventListener('afterprint', () => {
   document.documentElement.dataset.theme = themeBeforePrint
 })
 // Result detail: "simple" shows the verdict, the text and the closing note; "detailed"
-// adds the score ruler and the full breakdown. The choice is remembered.
+// adds the full breakdown. The choice is remembered.
 function setView(view: 'simple' | 'detailed', save = true) {
   $('results').dataset.view = view
   $('view-simple').setAttribute('aria-pressed', String(view === 'simple'))
@@ -153,7 +153,7 @@ worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
       if (data.id !== requestId) return
       busy = false
       status.textContent = ''
-      renderResult(data.result, analysedText, data.humanShare)
+      renderResult(data.result, analysedText)
       updateControls()
       show('results')
       window.scrollTo({ top: 0 })

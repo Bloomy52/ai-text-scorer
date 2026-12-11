@@ -1,6 +1,5 @@
 import { MIN_WORDS } from './engine/analyze.ts'
 import type { Analysis, Factor, Metric, Segment, Verdict } from './engine/types.ts'
-import { type HumanShare, shareInWords } from './odds.ts'
 import type { ReportRow } from './protocol.ts'
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement
@@ -49,28 +48,7 @@ function detail(verdict: Verdict, tooShort: boolean): [string, string, string] {
   ]
 }
 
-/**
- * Out of 100 human-written texts, how many scored at least this high: filled
- * dots for the lower measured rate, outlined dots for the rest of the range.
- * Shown where a student is likely to worry: "likely AI" and inconclusive.
- */
-function renderOdds(result: Analysis, share: HumanShare | null, tooShort: boolean): boolean {
-  const show = !!share && !tooShort && result.verdict !== 'likely-human'
-  $('odds').hidden = !show
-  if (!show || !share) return false
-  const { filled, outlined, phrase } = shareInWords(share)
-  $('odds-title').textContent = `Out of 100 human-written texts in our tests, ${phrase} scored at least this high`
-  const dots = $('odds-dots')
-  dots.setAttribute('aria-label', `${phrase[0].toUpperCase()}${phrase.slice(1)} out of 100 human-written texts in our tests scored at least this high.`)
-  dots.replaceChildren(
-    ...Array.from({ length: 100 }, (_, i) => el('i', { className: i < filled ? 'hit' : i < filled + outlined ? 'maybe' : '' })),
-  )
-  $('odds-key').hidden = filled + outlined === 0
-  $('odds-key-maybe').hidden = outlined === 0
-  return true
-}
-
-export function renderResult(result: Analysis, text: string, share: HumanShare | null) {
+export function renderResult(result: Analysis, text: string) {
   const tooShort = result.words < MIN_WORDS
   const score = tooShort ? null : Math.round(result.probability * 100)
 
@@ -87,8 +65,6 @@ export function renderResult(result: Analysis, text: string, share: HumanShare |
   meter.style.setProperty('--score', pct(result.probability))
   meter.setAttribute('aria-label', score === null ? 'No score: text too short' : `Score ${score} out of 100`)
   $('meter-marker').hidden = score === null
-  // With the dot strip showing, the ruler only appears in the detailed view.
-  $('ruler').classList.toggle('detail-only', renderOdds(result, share, tooShort))
 
   $('word-total').textContent = `${result.words.toLocaleString()} ${result.words === 1 ? 'word' : 'words'}`
   $('engine-note').hidden = result.engine !== 'enhanced'
