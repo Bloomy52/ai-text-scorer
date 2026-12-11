@@ -63,6 +63,36 @@ window.addEventListener('beforeprint', () => {
 window.addEventListener('afterprint', () => {
   document.documentElement.dataset.theme = themeBeforePrint
 })
+// Result detail: "simple" shows the verdict, the text and the closing note; "detailed"
+// adds the score ruler and the full breakdown. The choice is remembered.
+function setView(view: 'simple' | 'detailed', save = true) {
+  $('results').dataset.view = view
+  $('view-simple').setAttribute('aria-pressed', String(view === 'simple'))
+  $('view-detailed').setAttribute('aria-pressed', String(view === 'detailed'))
+  if (save) {
+    try {
+      if (view === 'detailed') localStorage.setItem('view', 'detailed')
+      else localStorage.removeItem('view')
+    } catch {}
+  }
+}
+let savedView: string | null = null
+try {
+  savedView = localStorage.getItem('view')
+} catch {}
+setView(savedView === 'detailed' ? 'detailed' : 'simple', false)
+$('view-simple').addEventListener('click', () => setView('simple'))
+$('view-detailed').addEventListener('click', () => setView('detailed'))
+
+// "How reliable is this?" in the closing note opens the reliability section.
+$('about-link').addEventListener('click', (e) => {
+  e.preventDefault()
+  const about = $<HTMLDetailsElement>('about')
+  about.open = true
+  about.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  about.querySelector('summary')?.focus({ preventScroll: true })
+})
+
 $('export').hidden = !SHOW_EXPORT
 $('export').addEventListener('click', () => window.print())
 
@@ -123,7 +153,7 @@ worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
       if (data.id !== requestId) return
       busy = false
       status.textContent = ''
-      renderResult(data.result, analysedText)
+      renderResult(data.result, analysedText, data.humanShare)
       updateControls()
       show('results')
       window.scrollTo({ top: 0 })
