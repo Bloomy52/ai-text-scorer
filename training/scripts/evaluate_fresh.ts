@@ -91,7 +91,8 @@ async function score(text: string): Promise<Pick<Row, 'core' | 'coreP' | 'enhanc
   return { core: c.verdict, coreP: c.probability, enhanced: e.verdict, enhancedP: e.probability }
 }
 
-// Human side: each seed once, cut to the shortest length it is paired with.
+// One target length per seed: the shortest of the human text and every usable
+// output for it. The human text and all its AI texts are cut to that length.
 const pairedSeeds = new Map<string, number>()
 for (const g of outputs) {
   const human = seeds.get(g.seed)?.human ?? ''
@@ -106,8 +107,7 @@ for (const [id, n] of pairedSeeds) {
   if (++done % 25 === 0) console.log(`scored ${done} human texts`)
 }
 for (const g of outputs) {
-  const human = seeds.get(g.seed)?.human ?? ''
-  const text = cut(g.text, Math.min(wordCount(human), wordCount(g.text)))
+  const text = cut(g.text, pairedSeeds.get(g.seed) as number)
   rows.push({ seed: g.seed, genre: g.genre, label: 1, model: g.model, task: g.task, words: wordCount(text), ...(await score(text)) })
   if (++done % 25 === 0) console.log(`scored ${done} texts`)
 }

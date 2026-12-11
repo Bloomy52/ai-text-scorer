@@ -241,14 +241,17 @@ def main():
                 words = round(len(s["human"].split()), -1)
                 jobs.append((s, CONTINUE.format(words=words, opening=s["opening"])))
     else:
-        own = {d["seed"]: d for d in done
-               if d["task"] == "continue" and d["model"] == args.model and status_of(d["text"]) == "ok"}
+        # `seeds` is already limited to --genres, so only rewrite continuations of those seeds.
         by_id = {s["id"]: s for s in seeds}
+        own = {d["seed"]: d for d in done
+               if d["task"] == "continue" and d["model"] == args.model and status_of(d["text"]) == "ok"
+               and d["seed"] in by_id}
         for sid, d in own.items():
             if (sid, "humanize", args.model) not in have:
                 jobs.append((by_id[sid], HUMANIZE.format(text=d["text"])))
         if not own:
-            sys.exit(f"no 'continue' outputs from {args.model} yet; run --task continue first")
+            sys.exit(f"no usable 'continue' outputs from {args.model} for these genres yet; "
+                     "run --task continue first")
     # Interleave genres so a partial run covers all of them evenly.
     random.Random(7).shuffle(jobs)
     queues: dict[str, list] = {}

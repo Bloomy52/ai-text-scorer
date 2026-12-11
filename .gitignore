@@ -355,3 +355,6 @@ training/artifacts
 # Generated benchmark text: provider terms and size; regenerate with training/scripts/generate.py
 training/fresh/
 __pycache__/
+
+# Local Claude Code configuration
+.claude/
