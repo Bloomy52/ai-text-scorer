@@ -2,7 +2,8 @@
  * Extract features with the exact code the browser runs.
  * Usage: node extract.ts <shard> <numShards>
  *
- * Writes per shard: ids (i32), dense (f32), lens (i32), indices (i32), counts (u32 little-endian).
+ * Writes per shard: ids (i32), dense (f32), lens (i32), indices (i32), counts (u16 little-endian;
+ * no text comes near 65,535 hits in one n-gram bucket, and writeUInt16LE throws if one does).
  */
 import { closeSync, createReadStream, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs'
 import { createInterface } from 'node:readline'
@@ -43,9 +44,9 @@ for await (const line of createInterface({ input: createReadStream(corpus) })) {
   const dense = denseFeatures(text, lm)
   const grams = ngramCounts(text, STORE_BITS)
   const indices = Int32Array.from(grams.keys())
-  const counts = Buffer.alloc(indices.length * 4)
+  const counts = Buffer.alloc(indices.length * 2)
   let offset = 0
-  for (const count of grams.values()) offset = counts.writeUInt32LE(count, offset)
+  for (const count of grams.values()) offset = counts.writeUInt16LE(count, offset)
   writeAll(files.ids, new Uint8Array(Int32Array.of(d.id).buffer))
   writeAll(files.dense, new Uint8Array(dense.buffer))
   writeAll(files.lens, new Uint8Array(Int32Array.of(indices.length).buffer))
@@ -55,6 +56,6 @@ for await (const line of createInterface({ input: createReadStream(corpus) })) {
 }
 Object.values(files).forEach(closeSync)
 if (shard === 0) {
-  writeFileSync(new URL('meta.json', dir), JSON.stringify({ shards, storeBits: STORE_BITS, countBytes: 4, features: FEATURES.map((f) => f.id) }))
+  writeFileSync(new URL('meta.json', dir), JSON.stringify({ shards, storeBits: STORE_BITS, countBytes: 2, features: FEATURES.map((f) => f.id) }))
 }
 console.log(`shard ${shard}: ${done} documents`)

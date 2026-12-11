@@ -34,6 +34,15 @@ for f in ai_generated_2026-09-29 human_literature_publicdomain human_pmc_ccby_no
   get textsight textsightai/ai-text-detection-benchmark-2026 "data/$f.jsonl"
 done
 get wag wasitaigeneratedcom/ai-detector-benchmark-2026-09 data/benchmark.parquet
-# --- large: RAID (MIT) ---
-get raid liamdugan/raid train.csv
+# --- RAID (MIT) ---
+# The full train.csv is 11 GB, so it is streamed through sample_raid.py and
+# only the ~1% of rows prepare.py uses (about 85 MB) is saved.
+raid="$ROOT/raid/sampled.csv"
+if [ -f "$raid.done" ]; then echo "have $raid"; else
+  mkdir -p "$ROOT/raid"
+  echo "get  liamdugan/raid/train.csv (streamed, sampled)"
+  curl -fsSL --retry 5 --retry-delay 5 "$HF/liamdugan/raid/resolve/main/train.csv" \
+    | python3 -I "$(dirname "$0")/sample_raid.py" "$raid"
+  touch "$raid.done"
+fi
 echo ALL DONE

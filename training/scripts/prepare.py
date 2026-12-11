@@ -99,17 +99,11 @@ def english(text: str) -> bool:
 
 # ---------------------------------------------------------------- RAID (MIT)
 def load_raid():
+    # sampled.csv is already thinned out by sample_raid.py during download.
     n = 0
-    for chunk in pd.read_csv(DATA / "raid" / "train.csv", chunksize=100_000,
+    for chunk in pd.read_csv(DATA / "raid" / "sampled.csv", chunksize=100_000,
                              usecols=["source_id", "model", "attack", "domain", "generation"]):
-        r = pd.Series([rng.random() for _ in range(len(chunk))], index=chunk.index)
-        human = chunk.model == "human"
-        clean = chunk.attack == "none"
-        keep = ((human & clean)
-                | (~human & clean & (r < 0.055))
-                | (human & ~clean & (r < 0.022))
-                | (~human & ~clean & (r < 0.0018)))
-        for row in chunk[keep].itertuples():
+        for row in chunk.itertuples():
             if not isinstance(row.generation, str):
                 continue
             group = f"raid:{row.source_id}"

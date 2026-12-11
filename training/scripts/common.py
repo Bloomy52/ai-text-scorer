@@ -26,7 +26,7 @@ def load_docs():
 def load_features(docs):
     """Dense matrix and raw n-gram count CSR (2^20 buckets), row-aligned with docs."""
     meta = json.loads((ART / "features" / "meta.json").read_text())
-    if meta.get("countBytes") != 4:
+    if meta.get("countBytes") != 2:
         raise ValueError("Re-extract features with the current extractor before training")
     n_feat = len(meta["features"])
     ids, dense, lens, indices, counts = [], [], [], [], []
@@ -36,7 +36,7 @@ def load_features(docs):
         dense.append(np.fromfile(p("dense"), np.float32).reshape(-1, n_feat))
         lens.append(np.fromfile(p("lens"), np.int32))
         indices.append(np.fromfile(p("indices"), np.int32))
-        counts.append(np.fromfile(p("counts"), "<u4"))
+        counts.append(np.fromfile(p("counts"), "<u2"))
     ids, dense, lens = map(np.concatenate, (ids, dense, lens))
     indices = np.concatenate(indices)
     counts = np.concatenate(counts)

@@ -352,6 +352,7 @@ cython_debug/
 training/.venv
 training/data
 training/artifacts
+training/.hf-cache
 # Generated benchmark text: provider terms and size; regenerate with training/scripts/generate.py
 training/fresh/
 __pycache__/
