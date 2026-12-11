@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reproduce every model file in public/model/ from public datasets.
-# Needs Node >= 24, uv, ~25 GB of disk. Takes roughly 40 minutes on an
+# Needs Node >= 24, uv, ~10 GB of disk. Takes roughly 40 minutes on an
 # Apple M5 Pro. (LightGBM on macOS may need `brew install libomp`.)
 set -euo pipefail
 cd "$(dirname "$0")"
