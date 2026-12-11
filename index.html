@@ -59,6 +59,11 @@
 
         <!-- Result view -->
         <section id="results" hidden aria-labelledby="verdict">
+          <div class="print-only print-head">
+            <p class="brand">AI Text Scorer report</p>
+            <p id="print-meta"></p>
+          </div>
+
           <div class="hero">
             <h1 id="verdict" tabindex="-1"></h1>
             <div class="hero-foot">
@@ -82,6 +87,7 @@
             <div class="ms-head">
               <h2>Your text <span class="soft" id="word-total"></span></h2>
               <div class="actions">
+                <button type="button" class="btn quiet" id="export">Export PDF</button>
                 <button type="button" class="btn quiet" id="edit">Edit text</button>
                 <button type="button" class="btn main" id="new-text">Check new text</button>
               </div>
@@ -112,6 +118,16 @@
               </div>
               <div id="metrics"></div>
             </section>
+          </div>
+
+          <div class="print-only print-limits">
+            <h2 class="sec">Limitations</h2>
+            <ul>
+              <li>Detectors miss a lot of AI text, especially from the newest models, and after paraphrasing.</li>
+              <li>Human writing can be flagged, particularly formal, formulaic or non-native writing.</li>
+              <li>Only English prose was evaluated. Short texts carry little evidence.</li>
+            </ul>
+            <p>Measured accuracy and method: https://github.com/Bloomy52/ai-text-scorer</p>
           </div>
         </section>
 
