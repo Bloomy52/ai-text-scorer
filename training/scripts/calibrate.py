@@ -3,7 +3,7 @@ evaluate both engines on everything else.
 
 Inputs: scores/core_ts.json (from evaluate.ts), scores/<neural>-int8.npy.
 Writes: public/model/{core.json (calibration), enhanced/config.json,
-report.json} and artifacts/results.json.
+report.json, human_rates.json} and artifacts/results.json.
 """
 import gzip
 import json
@@ -323,3 +323,31 @@ print("\npassages:", results["passages"])
 
 (OUT / "report.json").write_text(json.dumps(report))
 (ART / "results.json").write_text(json.dumps(results, indent=1))
+
+
+# ------------------------------------------------------------- human rates
+# For the result page: of the human texts never used for fitting, how many
+# score at least s (0-100)? Two pools give a range: familiar sources (the
+# seen-source test split) and outside benchmarks (their test halves). Values
+# are per mille, by length bucket as the verdict thresholds are.
+def at_least(prob, rows):
+    scores = np.round(prob[rows] * 100)
+    return [int(round(1000 * (scores >= s).mean())) for s in range(101)]
+
+
+pools = {
+    "familiar": usable(np.flatnonzero((sets.split == "test") & (y == 0))),
+    "outside": usable(np.unique(np.concatenate([n for _, n in sets.ood("test").values()]))),
+}
+pools["outside"] = pools["outside"][(y[pools["outside"]] == 0) & (sets.split[pools["outside"]] != "test")]
+rates = {}
+for engine, prob in (("core", core_prob), ("enhanced", enh_prob)):
+    rates[engine] = []
+    for max_words, low in BUCKETS:
+        bucket = {"maxWords": max_words}
+        for name, rows in pools.items():
+            rows = rows[(words[rows] <= max_words) & (words[rows] > low)]
+            bucket[name] = {"n": int(len(rows)), "perMille": at_least(prob, rows)}
+        rates[engine].append(bucket)
+(OUT / "human_rates.json").write_text(json.dumps(rates, separators=(",", ":")))
+print("human_rates.json:", {e: [(b["maxWords"], b["familiar"]["n"], b["outside"]["n"]) for b in v] for e, v in rates.items()})

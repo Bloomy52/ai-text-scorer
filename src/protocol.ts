@@ -1,4 +1,5 @@
 import type { Analysis } from './engine/types.ts'
+import type { HumanShare } from './odds.ts'
 
 /** One row of the measured-accuracy table, produced by training/scripts. */
 export interface ReportRow {
@@ -23,7 +24,7 @@ export type ToWorker =
 
 export type FromWorker =
   | { type: 'ready'; report: Report; enhancedBytes: number | null }
-  | { type: 'result'; id: number; result: Analysis }
+  | { type: 'result'; id: number; result: Analysis; humanShare: HumanShare | null }
   | { type: 'enhanced-progress'; loaded: number; total: number }
   | { type: 'enhanced-ready' }
   | { type: 'error'; message: string; scope: 'init' | 'enhanced' }
